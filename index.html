@@ -139,6 +139,80 @@
     .toast-anim {
       animation: toastFade 2.2s forwards;
     }
+
+    /* ===== Sadece telefon (mobil) animasyonları: bilgisayar görünümü değişmez ===== */
+    @media (max-width: 767px) {
+      /* Kartlar: sekme/filtre değişince sırayla aşağıdan yukarı süzülerek gelir */
+      @keyframes cardRise {
+        0%   { opacity: 0; transform: translateY(22px) scale(0.97); }
+        60%  { opacity: 1; }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      #movie-list.list-enter .movie-card {
+        animation: cardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: 0.45s;
+      }
+      #movie-list.list-enter .movie-card:nth-child(1) { animation-delay: 0ms; }
+      #movie-list.list-enter .movie-card:nth-child(2) { animation-delay: 45ms; }
+      #movie-list.list-enter .movie-card:nth-child(3) { animation-delay: 90ms; }
+      #movie-list.list-enter .movie-card:nth-child(4) { animation-delay: 135ms; }
+      #movie-list.list-enter .movie-card:nth-child(5) { animation-delay: 180ms; }
+      #movie-list.list-enter .movie-card:nth-child(6) { animation-delay: 225ms; }
+      #movie-list.list-enter .movie-card:nth-child(7) { animation-delay: 270ms; }
+      #movie-list.list-enter .movie-card:nth-child(8) { animation-delay: 315ms; }
+      #movie-list.list-enter .movie-card:nth-child(9) { animation-delay: 360ms; }
+      #movie-list.list-enter .movie-card:nth-child(10) { animation-delay: 405ms; }
+
+      /* Kart dokunma hissi: basınca hafifçe küçülür, bırakınca yaylanarak geri döner */
+      .movie-card {
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.2s ease;
+      }
+      .movie-card:active {
+        transform: scale(0.965);
+        transition: transform 0.12s ease-out, border-color 0.2s ease;
+      }
+
+      /* Alt menü: renk geçişi ve seçilen sekmede ikon zıplaması */
+      nav .status-tab-btn {
+        transition: color 0.25s ease, background-color 0.3s ease, transform 0.15s ease;
+      }
+      nav .status-tab-btn:active { transform: scale(0.9); }
+      @keyframes tabIconPop {
+        0%   { transform: scale(1) translateY(0); }
+        35%  { transform: scale(1.3) translateY(-5px); }
+        65%  { transform: scale(0.94) translateY(0); }
+        100% { transform: scale(1) translateY(0); }
+      }
+      nav .status-tab-btn.tab-pop > div {
+        animation: tabIconPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      /* Pencereler: arka plan yumuşakça kararır, alttan yaylanarak çıkar */
+      @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+      #detail-modal:not(.hidden),
+      #add-modal:not(.hidden),
+      #stats-modal:not(.hidden) {
+        animation: overlayIn 0.28s ease both;
+      }
+      @keyframes sheetSpring {
+        0%   { transform: translateY(100%); opacity: 0.4; }
+        70%  { transform: translateY(-1.5%); opacity: 1; }
+        100% { transform: translateY(0); opacity: 1; }
+      }
+      .modal-sheet {
+        animation: sheetSpring 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+    }
+
+    /* Hareketi azaltmayı seçen kullanıcılar için animasyonlar kapalı */
+    @media (prefers-reduced-motion: reduce) {
+      #movie-list.list-enter .movie-card,
+      nav .status-tab-btn.tab-pop > div,
+      .modal-sheet,
+      #detail-modal, #add-modal, #stats-modal {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-100 flex flex-col font-sans antialiased">
@@ -744,6 +818,7 @@
       loadData();
       seedPastMovies();
       renderApp();
+      playListEnter();
       updateBadgeCounts();
       renderSyncSettings();
       syncNow();
@@ -1059,6 +1134,27 @@
       }
     }
 
+    // --- MOBİL ANİMASYON YARDIMCILARI ---
+    function playListEnter() {
+      const list = document.getElementById('movie-list');
+      if (!list) return;
+      list.classList.remove('list-enter');
+      void list.offsetWidth;
+      list.classList.add('list-enter');
+      clearTimeout(window._listEnterTimer);
+      window._listEnterTimer = setTimeout(() => list.classList.remove('list-enter'), 1100);
+    }
+
+    function popTabButtons(tab) {
+      document.querySelectorAll('nav .status-tab-btn').forEach(btn => {
+        btn.classList.remove('tab-pop');
+        if (btn.dataset.tab === tab) {
+          void btn.offsetWidth;
+          btn.classList.add('tab-pop');
+        }
+      });
+    }
+
     // --- TAB SWITCHING ---
     function setStatusTab(tab) {
       currentStatusTab = tab;
@@ -1083,6 +1179,11 @@
       });
 
       renderApp();
+      playListEnter();
+      popTabButtons(tab);
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     // --- FILTERS & SEARCH ---
@@ -1096,6 +1197,7 @@
         }
       });
       renderApp();
+      playListEnter();
     }
 
     function setTagFilter(tag) {
@@ -1108,6 +1210,7 @@
         }
       });
       renderApp();
+      playListEnter();
     }
 
     function handleSearch(val) {
