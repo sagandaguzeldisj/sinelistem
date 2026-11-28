@@ -148,7 +148,7 @@
         60%  { opacity: 1; }
         100% { opacity: 1; transform: translateY(0) scale(1); }
       }
-      #movie-list.list-enter .movie-card {
+      #movie-list.list-enter .movie-card:nth-child(-n+10) {
         animation: cardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
         animation-delay: 0.45s;
       }
@@ -202,6 +202,73 @@
       .modal-sheet {
         animation: sheetSpring 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
+
+      /* Alt menüde kayan seçim balonu */
+      #nav-pill {
+        position: absolute; top: 0; left: 0; width: 0; height: 0;
+        border-radius: 16px; pointer-events: none; z-index: 0;
+        background-color: rgba(244, 63, 94, 0.14);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        transition: transform 0.5s cubic-bezier(0.34, 1.35, 0.64, 1), width 0.35s ease, height 0.35s ease, background-color 0.35s ease;
+        will-change: transform;
+      }
+      nav .status-tab-btn { position: relative; z-index: 1; background-color: transparent !important; }
+
+      /* Kartlar: kaydırdıkça sırayla belirir */
+      .movie-card.reveal-wait { opacity: 0; transform: translateY(28px) scale(0.97); }
+      .movie-card.reveal-in { animation: cardRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+      /* Liste değiştirirken kart sağa kayıp kaybolur */
+      @keyframes cardOut {
+        0%   { opacity: 1; transform: translateX(0) scale(1); }
+        100% { opacity: 0; transform: translateX(70px) scale(0.9); }
+      }
+      .movie-card.card-out { animation: cardOut 0.28s ease-in forwards; pointer-events: none; }
+
+      /* Rozet sayıları değişince zıplar */
+      @keyframes badgeBump {
+        0%   { transform: scale(1); }
+        40%  { transform: scale(1.6); }
+        100% { transform: scale(1); }
+      }
+      .badge-bump { animation: badgeBump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      /* Favori yıldızı: büyür, döner, parlar */
+      @keyframes favPop {
+        0%   { transform: scale(0.4) rotate(-40deg); }
+        55%  { transform: scale(1.5) rotate(12deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+      .fav-pop { animation: favPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      /* Puan yıldızları sırayla yanar */
+      @keyframes starPop {
+        0%   { transform: scale(0.3); opacity: 0; }
+        60%  { transform: scale(1.35); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      .star-pop { animation: starPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+
+      /* Ne İzlesem? zarı yuvarlanır */
+      @keyframes diceRoll {
+        0%   { transform: rotate(0) scale(1); }
+        50%  { transform: rotate(360deg) scale(1.6); }
+        100% { transform: rotate(720deg) scale(1); }
+      }
+      #dice-icon { display: inline-block; }
+      #dice-icon.dice-roll { animation: diceRoll 0.6s cubic-bezier(0.34, 1.2, 0.64, 1); }
+    }
+
+    /* Favori yıldız kıvılcımları */
+    @keyframes sparkOut {
+      0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+    }
+    .spark {
+      position: fixed; width: 7px; height: 7px; border-radius: 50%;
+      background: #fbbf24; box-shadow: 0 0 8px #f59e0b;
+      pointer-events: none; z-index: 70;
+      animation: sparkOut 0.65s ease-out forwards;
     }
 
     /* Hareketi azaltmayı seçen kullanıcılar için animasyonlar kapalı */
@@ -209,9 +276,12 @@
       #movie-list.list-enter .movie-card,
       nav .status-tab-btn.tab-pop > div,
       .modal-sheet,
-      #detail-modal, #add-modal, #stats-modal {
+      #detail-modal, #add-modal, #stats-modal,
+      .movie-card.reveal-in, .movie-card.card-out, .badge-bump, .fav-pop, .star-pop, .spark, #dice-icon.dice-roll {
         animation: none !important;
       }
+      .movie-card.reveal-wait { opacity: 1 !important; transform: none !important; }
+      #nav-pill { transition: none !important; }
     }
   </style>
 </head>
@@ -270,7 +340,7 @@
         <div class="flex items-center space-x-1.5">
           <!-- Random Pick Button (Ne İzlesem?) -->
           <button onclick="pickRandomMovie()" title="Rastgele Yapım Öner (Ne İzlesem?)" class="h-8 w-8 sm:w-auto sm:px-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
-            <span class="text-sm leading-none">🎲</span>
+            <span id="dice-icon" class="text-sm leading-none">🎲</span>
             <span class="hidden sm:inline">Ne İzlesem?</span>
           </button>
 
@@ -426,7 +496,8 @@
 
   <!-- BOTTOM FIXED NAVIGATION (4 Main Tabs: İzleyeceklerim, İzlediklerim, Yarıda Kalanlar, Favoriler) -->
   <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom md:hidden">
-    <div class="max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-2">
+    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-2">
+      <div id="nav-pill"></div>
       <!-- İzleyeceklerim Tab -->
       <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-rose-400 bg-rose-500/10 transition active:scale-95">
         <div class="relative">
@@ -821,6 +892,9 @@
       playListEnter();
       updateBadgeCounts();
       renderSyncSettings();
+      requestAnimationFrame(() => movePill(currentStatusTab));
+      window.addEventListener('resize', () => movePill(currentStatusTab));
+      window.addEventListener('load', () => movePill(currentStatusTab));
       syncNow();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
       window.addEventListener('online', () => syncNow());
@@ -915,6 +989,7 @@
       renderApp();
       updateBadgeCounts();
       showToast(item.favorite ? `"${item.title}" favorilere eklendi ⭐` : `"${item.title}" favorilerden çıkarıldı`);
+      if (item.favorite) popFavorite(id);
       
       // Update modal icon if open
       if (selectedMovieId === id) {
@@ -1070,7 +1145,7 @@
 
         // Favorite Star Button on Card
         let favBtnHtml = `
-          <button onclick="event.stopPropagation(); toggleFavorite(${item.id})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
+          <button data-favid="${item.id}" onclick="event.stopPropagation(); toggleFavorite(${item.id})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
             <svg class="w-5 h-5 ${isFav ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)]' : 'text-slate-500 hover:text-amber-400 fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
             </svg>
@@ -1078,7 +1153,7 @@
         `;
 
         html += `
-          <div onclick="openDetailModal(${item.id})" class="movie-card h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
+          <div data-card="${item.id}" onclick="openDetailModal(${item.id})" class="movie-card h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
             <div class="flex items-start justify-between gap-3">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 text-xs text-slate-400 font-semibold mb-1.5 flex-wrap">
@@ -1114,6 +1189,7 @@
       }
 
       listContainer.innerHTML = html;
+      setupScrollReveal();
     }
 
     // --- CATEGORY GRID TOGGLE ---
@@ -1132,6 +1208,114 @@
         text.textContent = "Genişlet (12)";
         icon.classList.add('rotate-180');
       }
+    }
+
+    // --- EK MOBİL ANİMASYONLAR ---
+    function isMobileUI() {
+      return window.matchMedia('(max-width: 767px)').matches &&
+             !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    // Alt menüdeki kayan seçim balonu
+    function movePill(tab) {
+      const pill = document.getElementById('nav-pill');
+      if (!pill) return;
+      const btn = document.querySelector('nav .status-tab-btn[data-tab="' + tab + '"]');
+      if (!btn || !btn.offsetWidth) return;
+      pill.style.width = btn.offsetWidth + 'px';
+      pill.style.height = btn.offsetHeight + 'px';
+      pill.style.transform = 'translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px)';
+      pill.style.backgroundColor = tab === 'favorites' ? 'rgba(245,158,11,0.16)'
+        : (tab === 'past' ? 'rgba(139,92,246,0.2)' : 'rgba(244,63,94,0.14)');
+    }
+
+    // Kart listeden çıkarken sağa kayıp kaybolur, sonra işlem uygulanır
+    function animateCardOut(id, done) {
+      if (!isMobileUI() || currentStatusTab === 'favorites') { done(); return; }
+      const el = document.querySelector('[data-card="' + id + '"]');
+      if (!el) { done(); return; }
+      el.classList.add('card-out');
+      setTimeout(done, 280);
+    }
+
+    // Rozet sayısı değişince zıplat
+    function setBadge(el, val) {
+      const v = String(val);
+      if (el.textContent === v) return;
+      el.textContent = v;
+      if (!isMobileUI()) return;
+      el.classList.remove('badge-bump');
+      void el.offsetWidth;
+      el.classList.add('badge-bump');
+    }
+
+    // Favori yıldızı: kıvılcımlar saçar
+    function sparkBurst(el) {
+      if (!el || !isMobileUI()) return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+        const d = 26 + Math.random() * 16;
+        const sp = document.createElement('span');
+        sp.className = 'spark';
+        sp.style.left = (cx - 3) + 'px';
+        sp.style.top = (cy - 3) + 'px';
+        sp.style.setProperty('--dx', Math.cos(a) * d + 'px');
+        sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 700);
+      }
+    }
+
+    function popFavorite(id) {
+      if (!isMobileUI()) return;
+      const svg = document.querySelector('[data-favid="' + id + '"] svg');
+      if (!svg) return;
+      svg.classList.remove('fav-pop');
+      void svg.getBoundingClientRect();
+      svg.classList.add('fav-pop');
+      sparkBurst(svg);
+    }
+
+    // Aşağıdaki kartlar kaydırdıkça sırayla belirir
+    function setupScrollReveal() {
+      if (window._revIO) { window._revIO.disconnect(); window._revIO = null; }
+      if (!isMobileUI() || !('IntersectionObserver' in window)) return;
+      const cards = document.querySelectorAll('#movie-list .movie-card');
+      if (cards.length <= 10) return;
+      let fired = false;
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          if (!en.isIntersecting) return;
+          fired = true;
+          const c = en.target;
+          c.classList.remove('reveal-wait');
+          c.classList.add('reveal-in');
+          io.unobserve(c);
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+      window._revIO = io;
+      cards.forEach((c, i) => { if (i >= 10) { c.classList.add('reveal-wait'); io.observe(c); } });
+      // güvenlik: gözlemci hiç çalışmazsa 2,5 sn sonra hepsini göster
+      setTimeout(() => {
+        if (fired) return;
+        cards.forEach(c => c.classList.remove('reveal-wait'));
+      }, 2500);
+    }
+
+    // İstatistik sayıları yukarı doğru sayar
+    function countUp(id, to) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!isMobileUI() || !to) { el.textContent = to; return; }
+      const t0 = performance.now(), dur = 700;
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     }
 
     // --- MOBİL ANİMASYON YARDIMCILARI ---
@@ -1181,6 +1365,7 @@
       renderApp();
       playListEnter();
       popTabButtons(tab);
+      movePill(tab);
       if (window.matchMedia('(max-width: 767px)').matches) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1239,6 +1424,20 @@
 
     // --- DETAIL MODAL ---
     function pickRandomMovie() {
+      if (isMobileUI()) {
+        const dice = document.getElementById('dice-icon');
+        if (dice) {
+          dice.classList.remove('dice-roll');
+          void dice.offsetWidth;
+          dice.classList.add('dice-roll');
+          setTimeout(pickRandomMovieNow, 520);
+          return;
+        }
+      }
+      pickRandomMovieNow();
+    }
+
+    function pickRandomMovieNow() {
       const targetTab = currentStatusTab === 'watched' ? 'to_watch' : currentStatusTab;
       let pool = movies.filter(m => {
         if (targetTab === 'favorites') {
@@ -1373,7 +1572,8 @@
       for (let i = 1; i <= 10; i++) {
         const star = document.createElement('button');
         star.type = 'button';
-        star.className = `p-1 rounded-lg transition active:scale-75 ${i <= currentRating ? 'text-amber-400 font-black' : 'text-slate-600'}`;
+        star.className = `p-1 rounded-lg transition active:scale-75 ${i <= currentRating ? 'text-amber-400 font-black star-pop' : 'text-slate-600'}`;
+        if (i <= currentRating) star.style.animationDelay = (i * 35) + 'ms';
         star.innerHTML = `
           <svg class="w-5 h-5 ${i <= currentRating ? 'fill-amber-400' : 'fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
@@ -1408,9 +1608,11 @@
     function moveToStatus(id, newStatus) {
       const item = movies.find(m => m.id === id);
       if (!item) return;
-      item.status = newStatus;
-      saveData();
-      renderApp();
+      animateCardOut(id, () => {
+        item.status = newStatus;
+        saveData();
+        renderApp();
+      });
     }
 
     function triggerQuickRate(id) {
@@ -1427,11 +1629,13 @@
         btn.className = "py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-slate-200 hover:text-amber-300 font-extrabold text-xs active:scale-95 transition flex items-center justify-center gap-1";
         btn.innerHTML = `<span>⭐</span><span>${r}</span>`;
         btn.onclick = () => {
-          item.status = 'watched';
-          item.rating = r;
-          saveData();
-          renderApp();
           closeQuickRateModal();
+          animateCardOut(id, () => {
+            item.status = 'watched';
+            item.rating = r;
+            saveData();
+            renderApp();
+          });
         };
         container.appendChild(btn);
       }
@@ -1442,12 +1646,14 @@
     function skipQuickRate() {
       if (!quickRateMovieId) return;
       const item = movies.find(m => m.id === quickRateMovieId);
-      if (item) {
-        item.status = 'watched';
-        saveData();
-        renderApp();
-      }
       closeQuickRateModalDirect();
+      if (item) {
+        animateCardOut(item.id, () => {
+          item.status = 'watched';
+          saveData();
+          renderApp();
+        });
+      }
     }
 
     function deleteMovieFromModal() {
@@ -1553,8 +1759,8 @@
         ? (ratedMovies.reduce((acc, m) => acc + m.rating, 0) / ratedMovies.length).toFixed(1)
         : '-';
 
-      document.getElementById('stat-total').textContent = total;
-      document.getElementById('stat-watched').textContent = watched;
+      countUp('stat-total', total);
+      countUp('stat-watched', watched);
       document.getElementById('stat-avg-rating').textContent = avg !== '-' ? `${avg} ⭐` : '-';
 
       document.getElementById('stats-modal').classList.remove('hidden');
@@ -1916,11 +2122,11 @@
       const past = movies.filter(m => m.status === 'past').length;
       const favorites = movies.filter(m => m.favorite && m.status !== 'past').length;
 
-      document.querySelectorAll('[data-badge="to_watch"]').forEach(el => el.textContent = toWatch);
-      document.querySelectorAll('[data-badge="watched"]').forEach(el => el.textContent = watched);
-      document.querySelectorAll('[data-badge="dropped"]').forEach(el => el.textContent = dropped);
-      document.querySelectorAll('[data-badge="favorites"]').forEach(el => el.textContent = favorites);
-      document.querySelectorAll('[data-badge="past"]').forEach(el => el.textContent = past);
+      document.querySelectorAll('[data-badge="to_watch"]').forEach(el => setBadge(el, toWatch));
+      document.querySelectorAll('[data-badge="watched"]').forEach(el => setBadge(el, watched));
+      document.querySelectorAll('[data-badge="dropped"]').forEach(el => setBadge(el, dropped));
+      document.querySelectorAll('[data-badge="favorites"]').forEach(el => setBadge(el, favorites));
+      document.querySelectorAll('[data-badge="past"]').forEach(el => setBadge(el, past));
 
       const countFilms = main.filter(m => m.type === 'Film').length;
       const countSeries = main.filter(m => m.type === 'Dizi').length;
