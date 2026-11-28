@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SineListem simgesi: neon klaket">
+<defs>
+<radialGradient id="bg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3A0F5E"></stop><stop offset="1" stop-color="#07031A"></stop></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12" result="b1"></feGaussianBlur><feGaussianBlur stdDeviation="4" result="b2"></feGaussianBlur><feMerge><feMergeNode in="b1"></feMergeNode><feMergeNode in="b1"></feMergeNode><feMergeNode in="b2"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"></rect>
+<g filter="url(#glow)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"><rect x="96" y="226" width="320" height="194" rx="26" stroke="#27F1FF"></rect><g transform="rotate(-10 96 214)" stroke="#FF2FB9"><rect x="96" y="150" width="320" height="64" rx="16"></rect><path d="M160 214 L190 150 M240 214 L270 150 M320 214 L350 150" stroke-width="14"></path></g><path d="M226 276 L226 376 L314 326 Z" stroke="#FFE14D"></path></g>
+</svg>
