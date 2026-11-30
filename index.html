@@ -293,7 +293,146 @@
           animation: listEnter 0.35s ease forwards;
         }
         /* ===== END EXTRA CSS ===== */
-        </style>
+        
+/* === FX.CSS === */
+/* SineListem animasyonları */
+:root { --spring: cubic-bezier(.34, 1.56, .64, 1); --smooth: cubic-bezier(.22, 1, .36, 1); }
+.platform-android { --spring: cubic-bezier(.2, 1.3, .2, 1); --smooth: cubic-bezier(.2, 0, 0, 1); }
+
+/* açılış */
+.fx-splash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 40%, #241047, #0a0e1a 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .4s, transform .45s var(--smooth); }
+.fx-splash.out { opacity: 0; transform: scale(1.15); pointer-events: none; }
+.fx-splash-reel { font-size: 74px; animation: fxReel .9s var(--spring) both; }
+@keyframes fxReel { from { transform: scale(0) rotate(-220deg); } }
+.fx-splash-name { font-size: 30px; font-weight: 800; }
+.fx-splash-name span { display: inline-block; animation: fxLetter .55s var(--spring) calc(.2s + var(--i) * 55ms) both; }
+@keyframes fxLetter { from { opacity: 0; transform: translateY(28px) rotate(18deg) scale(.4); } }
+.fx-splash-bar { width: 150px; height: 4px; border-radius: 9px; background: #1f293d; overflow: hidden; }
+.fx-splash-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f43f5e, #f59e0b, #22d3ee); animation: fxLoad 1.45s var(--smooth) both; transform-origin: left; }
+@keyframes fxLoad { from { transform: scaleX(0); } }
+
+/* başlık */
+header h1 { background: linear-gradient(100deg, #fff 30%, #fbbf24 45%, #f472b6 55%, #fff 70%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent !important; animation: fxShine 4.5s linear infinite; }
+@keyframes fxShine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+header h1 + span { animation: fxWiggle 5s ease-in-out infinite; }
+@keyframes fxWiggle { 0%, 86%, 100% { rotate: 0deg; } 89% { rotate: -12deg; } 92% { rotate: 10deg; } 95% { rotate: -6deg; } }
+header .rounded-xl.bg-gradient-to-tr { animation: fxGlow 2.8s ease-in-out infinite; }
+@keyframes fxGlow { 50% { box-shadow: 0 0 22px 4px rgba(244, 63, 94, .55); transform: rotate(8deg) scale(1.08); } }
+header button[onclick="openAddModal()"] { position: relative; overflow: hidden; }
+header button[onclick="openAddModal()"]::after { content: ''; position: absolute; top: -50%; bottom: -50%; width: 35%; left: -60%; background: rgba(255,255,255,.45); transform: rotate(20deg); animation: fxSweep 3.2s ease-in-out infinite; }
+@keyframes fxSweep { 55%, 100% { left: 140%; } }
+.dice-btn .dice-icon { animation: fxDiceIdle 3.6s var(--spring) infinite; }
+@keyframes fxDiceIdle { 0%, 70% { rotate: 0deg; } 90%, 100% { rotate: 360deg; } }
+button[onclick="openStatsModal()"] svg { transition: rotate .6s var(--spring); }
+button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]:active svg { rotate: 180deg; }
+#search-input { transition: box-shadow .35s, border-color .35s, transform .35s var(--spring); }
+#search-input:focus { transform: scale(1.015); box-shadow: 0 0 24px -4px rgba(99, 102, 241, .7); }
+.tag-btn { animation: fxChip .45s var(--spring) backwards; }
+.tag-btn:nth-child(2n) { animation-delay: .08s; } .tag-btn:nth-child(3n) { animation-delay: .16s; } .tag-btn:nth-child(5n) { animation-delay: .24s; }
+@keyframes fxChip { from { opacity: 0; scale: .5; } }
+.tag-btn, .format-btn { transition: transform .25s var(--spring), background-color .25s, color .25s; }
+.tag-btn:active, .format-btn:active { transform: scale(.86); }
+
+/* sekmeler */
+.status-tab-btn { position: relative; z-index: 1; background: transparent !important; }
+.status-tab-btn > * { position: relative; }
+.fx-pill { position: absolute; top: 0; left: 0; border-radius: 14px; pointer-events: none; z-index: 0; background: rgba(244, 63, 94, .18); box-shadow: 0 0 18px -4px rgba(244, 63, 94, .7); transition: transform .5s var(--spring), width .4s var(--smooth), background-color .3s, box-shadow .3s; }
+.fx-pill[data-tab="watched"] { background: rgba(52, 211, 153, .17); box-shadow: 0 0 18px -4px #34d399; }
+.fx-pill[data-tab="dropped"], .fx-pill[data-tab="favorites"] { background: rgba(245, 158, 11, .17); box-shadow: 0 0 18px -4px #f59e0b; }
+.fx-pill[data-tab="past"] { background: rgba(139, 92, 246, .22); box-shadow: 0 0 18px -4px #8b5cf6; }
+.fx-tabpop svg { animation: fxTab .55s var(--spring); }
+@keyframes fxTab { 35% { transform: translateY(-6px) scale(1.35) rotate(-12deg); } 70% { transform: translateY(1px) scale(.92) rotate(6deg); } }
+.fx-bump { animation: fxBump .5s var(--spring); }
+@keyframes fxBump { 40% { scale: 1.55; } }
+.fx-flash { animation: fxFlash .6s ease-out; }
+@keyframes fxFlash { from { color: #fbbf24; opacity: .2; } }
+
+/* liste ve kartlar */
+#movie-list.fx-slide { animation: fxSlide .2s var(--smooth) backwards; }
+@keyframes fxSlide { from { opacity: .5; translate: var(--from) 0; } }
+.movie-card { position: relative; }
+.movie-card.fx-wait { opacity: 0; }
+.movie-card.fx-reveal { animation: fxRise .55s var(--spring) backwards; }
+@keyframes fxRise { from { opacity: 0; translate: 0 34px; scale: .9; } }
+.movie-card.fx-out { animation: fxOut .38s cubic-bezier(.5, -.3, .8, .4) forwards !important; pointer-events: none; }
+@keyframes fxOut { to { opacity: 0; translate: 90px -20px; scale: .5; rotate: 9deg; } }
+.movie-card button svg { transition: transform .3s var(--spring); }
+.movie-card button:active svg { transform: scale(1.5) rotate(-15deg); }
+.fx-empty > div:first-child { animation: fxFloat 2.4s ease-in-out infinite; }
+@keyframes fxFloat { 50% { translate: 0 -14px; rotate: 8deg; } }
+
+/* masaüstü */
+@media (hover: hover) {
+  .platform-desktop .movie-card:hover { background-color: #111827; box-shadow: none; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.02); transition: transform .08s linear, border-color .2s, box-shadow .2s; z-index: 2; }
+  .platform-desktop .movie-card:hover h3 { color: #fde68a; }
+  .platform-desktop header button, .platform-desktop a { transition: translate .15s ease-out, transform .25s var(--spring), background-color .2s, color .2s; }
+  .platform-desktop .tag-btn:hover, .platform-desktop .format-btn:hover { transform: translateY(-3px) scale(1.06); }
+  .platform-desktop .status-tab-btn:hover svg { animation: fxTab .55s var(--spring); }
+  .platform-desktop #star-rating-container button:hover { transform: scale(1.5) rotate(18deg); color: #fbbf24; }
+}
+/* pencereler */
+.modal-backdrop.closing { animation: fxFadeOut .23s ease-in forwards !important; pointer-events: none; }
+.modal-backdrop.closing > div { animation: fxSheetOut .23s ease-in forwards !important; }
+@keyframes fxFadeOut { to { opacity: 0; } }
+@keyframes fxSheetOut { to { translate: 0 60px; scale: .93; opacity: 0; } }
+.modal-sheet > * { animation: fxStagger .45s var(--smooth) backwards; }
+.modal-sheet > :nth-child(2) { animation-delay: 50ms; } .modal-sheet > :nth-child(3) { animation-delay: 95ms; }
+.modal-sheet > :nth-child(4) { animation-delay: 140ms; } .modal-sheet > :nth-child(5) { animation-delay: 185ms; }
+.modal-sheet > :nth-child(n+6) { animation-delay: 230ms; }
+@keyframes fxStagger { from { opacity: 0; translate: 0 18px; } }
+#modal-tags > * { animation: fxChip .4s var(--spring) .2s backwards; }
+.fx-star-in { animation: fxStar .5s var(--spring) calc(var(--i) * 38ms) backwards; }
+.fx-star-lit svg { animation: fxStarLit .45s var(--spring) calc(var(--i) * 25ms); }
+@keyframes fxStar { from { opacity: 0; scale: 0; rotate: -140deg; } }
+@keyframes fxStarLit { 45% { transform: scale(1.5) rotate(25deg); } }
+.fx-selected svg { animation: fxTab .55s var(--spring); }
+
+/* efektler */
+/* efektler */
+.fx-ripple { position: fixed; overflow: hidden; pointer-events: none; z-index: 88; }
+.fx-ripple i { position: absolute; border-radius: 50%; background: rgba(255,255,255,.22); animation: fxRipple .55s ease-out forwards; }
+@keyframes fxRipple { from { scale: 0; } to { scale: 1; opacity: 0; } }
+.platform-ios .movie-card, .platform-ios button { transition: transform .4s var(--spring), background-color .2s, color .2s, border-color .2s; }
+.platform-ios .movie-card:active { transform: scale(.94); }
+.platform-ios button:active { transform: scale(.88); }
+.platform-android .movie-card:active { transform: scale(.98) translateY(2px); box-shadow: 0 0 0 2px rgba(99,102,241,.5), 0 10px 26px -8px #6366f1; }
+.platform-ios #toast-container > *, .platform-android #toast-container > * { transform-origin: bottom; }
+.toast-anim { animation: fxToast 2.35s var(--spring) forwards; }
+@keyframes fxToast { 0% { opacity: 0; translate: 0 40px; scale: .5; } 16%, 85% { opacity: 1; translate: 0 0; scale: 1; } 100% { opacity: 0; translate: 0 -18px; scale: .9; } }
+
+.fx-dice { position: fixed; inset: 0; z-index: 70; background: rgba(5, 7, 15, .85); display: flex; align-items: center; justify-content: center; padding: 24px; animation: backdropFade .2s both; }
+.fx-dice-box { text-align: center; width: 100%; max-width: 420px; }
+.fx-dice-cube { font-size: 84px; animation: fxRoll .55s linear infinite; }
+@keyframes fxRoll { 50% { translate: 0 -30px; } to { rotate: 360deg; } }
+.fx-dice-name { margin-top: 24px; min-height: 64px; font-size: 22px; font-weight: 800; color: #fff; }
+.fx-tick { animation: fxTick .12s ease-out; }
+@keyframes fxTick { from { translate: 0 14px; opacity: .65; } }
+.fx-dice.won .fx-dice-cube { animation: fxReel .5s var(--spring); }
+.fx-dice.won .fx-dice-name { color: #fbbf24; animation: fxBump .5s var(--spring); }
+
+.fx-top { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 44px; height: 44px; border-radius: 50%; z-index: 40; color: #fff; font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #f43f5e); box-shadow: 0 8px 24px -6px #6366f1; opacity: 0; scale: 0; pointer-events: none; transition: opacity .3s, scale .4s var(--spring); }
+.fx-top.show { opacity: 1; scale: 1; pointer-events: auto; }
+@media (min-width: 1280px) { .fx-top { bottom: 28px; right: 28px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; }
+}
+main { overflow-x: clip; }  /* kayma animasyonu yatay kaydırma yaratmasın */
+
+/* alt menü: renkli arka plan ve çerçeve yok, yalnızca yazı rengi değişir */
+nav .fx-pill { display: none; }
+nav .status-tab-btn, nav .status-tab-btn:active { box-shadow: none; outline: none; border: 0; }
+button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden algıla */
+/* dokunmatikte kart girişleri kısa */
+@media (hover: none) {
+  .movie-card-enter { animation-duration: .22s; }
+  .platform-ios button { transition-duration: .15s; }
+}
+
+/* düz lacivert: başlık ile liste arasında çizgi yok */
+.glass-header { border-bottom: 0; background: #0a0e1a; }
+
+</style>
 </head>
 <body class="min-h-[100dvh] text-slate-100 flex flex-col font-sans antialiased">
 
@@ -2188,6 +2327,228 @@ function pickRandomMovieNow() {
       deferredPrompt = null;
       showToast('SineListem ana ekrana eklendi! 🎬');
     });
+
+</script>
+<script>
+/* === FX.JS === */
+// SineListem animasyon katmanı. Veriye dokunmaz; yalnızca görsel efektler.
+const FX = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const platform = ios ? 'ios' : android ? 'android' : 'desktop';
+  document.documentElement.classList.add('platform-' + platform);
+  const make = (cls, parent = document.body, tag = 'div') => {
+    const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e;
+  };
+  const replay = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const buzz = p => { if (android && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
+ 
+  // ---------- açılış ekranı ----------
+  function splash() {
+    let seen = false;
+    try { seen = sessionStorage.getItem('fx_splash'); sessionStorage.setItem('fx_splash', '1'); } catch (e) {}
+    if (calm || seen) return;
+    const s = make('fx-splash');
+    s.innerHTML = '<div class="fx-splash-reel">🎬</div><div class="fx-splash-name">' +
+      Array.from('SineListem', (ch, i) => `<span style="--i:${i}">${ch}</span>`).join('') + '</div><div class="fx-splash-bar"><i></i></div>';
+    const end = () => { s.classList.add('out'); setTimeout(() => s.remove(), 450); };
+    s.onclick = end; setTimeout(end, 1500);
+  }
+
+  // ---------- kayan sekme göstergesi ----------
+  function movePills() {
+    ['#desk-tabs', 'nav > div'].forEach(sel => {
+      const box = $(sel); if (!box) return;
+      const btn = $('.status-tab-btn.is-active', box) || $('.status-tab-btn[data-tab="to_watch"]', box);
+      let pill = $('.fx-pill', box);
+      if (!pill) { pill = document.createElement('div'); pill.className = 'fx-pill'; box.prepend(pill); }
+      if (!btn.offsetWidth) return;
+      pill.style.width = btn.offsetWidth + 'px'; pill.style.height = btn.offsetHeight + 'px';
+      pill.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
+      pill.dataset.tab = btn.dataset.tab;
+    });
+  }
+  function markTab(tab) {
+    $('.status-tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
+    movePills();
+  }
+  function tab(name, dir) {
+    markTab(name); buzz(10);
+    const list = $('#movie-list');
+    list.style.setProperty('--from', (dir || 1) * 48 + 'px');
+    replay(list, 'fx-slide');
+    $(`.status-tab-btn[data-tab="${name}"]`).forEach(b => replay(b, 'fx-tabpop'));
+  }
+
+  // ---------- liste ----------
+  let io;
+  function rendered(animate) {
+    if (io) io.disconnect();
+    if (!$('#empty-state').classList.contains('hidden')) replay($('#empty-state'), 'fx-empty');
+    if (!animate) return;
+    replay($('#list-status-text'), 'fx-flash');
+    if (calm || !('IntersectionObserver' in window)) return;
+    io = new IntersectionObserver(entries => {
+      let n = 0;
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const c = en.target; io.unobserve(c);
+        c.style.animationDelay = (n++ * 60) + 'ms';
+        c.classList.remove('fx-wait'); c.classList.add('fx-reveal');
+        c.addEventListener('animationend', () => { c.classList.remove('fx-reveal'); c.style.animationDelay = ''; }, { once: true });
+      });
+    }, { rootMargin: '0px 0px -4% 0px' });
+    $('#movie-list .movie-card').slice(16).forEach(c => { c.classList.add('fx-wait'); io.observe(c); });
+  }
+  function cardOut(id, done) {
+    const el = $(`[data-card="${Number(id)}"]`);
+    if (calm || !el) return done();
+    el.classList.add('fx-out');
+    setTimeout(done, 380);
+  }
+  function favorite(id, on) { buzz(on ? 25 : 10); }
+
+  // ---------- zar: kayan isimler ----------
+  let rolling = false;
+  function dice(pool, pick, done) {
+    if (calm) return done();
+    if (rolling) return;
+    rolling = true; buzz([15, 30, 15, 30, 15]);
+    const o = make('fx-dice');
+    o.innerHTML = '<div class="fx-dice-box"><div class="fx-dice-cube">🎲</div><div class="fx-dice-name"></div></div>';
+    const name = $('.fx-dice-name', o);
+    let i = 0, delay = 55, timer;
+    const finish = () => {
+      if (!rolling) return;
+      rolling = false; clearTimeout(timer); o.remove(); done();
+    };
+    const step = () => {
+      const last = i++ >= 13;
+      name.textContent = (last ? pick : pool[Math.random() * pool.length | 0]).title;
+      replay(name, 'fx-tick');
+      if (last) { o.classList.add('won'); timer = setTimeout(finish, 650); return; }
+      delay *= 1.12; timer = setTimeout(step, delay);
+    };
+    o.onclick = finish; step();
+  }
+
+  // ---------- sayaçlar ----------
+  function setBadge(el, val) {
+    const v = String(val);
+    if (el.textContent === v) return;
+    el.textContent = v; replay(el, 'fx-bump');
+  }
+  function countUp(id, to) {
+    const el = document.getElementById(id);
+    if (calm || !to) { el.textContent = to; return; }
+    const t0 = performance.now();
+    const tick = t => {
+      const p = Math.max(0, Math.min(1, (t - t0) / 800));
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function progress() {}  // ilerleme çizgisi kaldırıldı
+
+  // ---------- masaüstü: 3B eğilme, ışık, imleç halesi, mıknatıs ----------
+  function desktop() {
+    if (calm || !matchMedia('(hover: hover)').matches) return;
+    let tilted, magnet;
+    const clear = el => { if (el) ['--rx', '--ry'].forEach(p => el.style.removeProperty(p)); };
+    addEventListener('pointermove', e => {
+      const card = e.target.closest && e.target.closest('.movie-card');
+      if (tilted && tilted !== card) clear(tilted);
+      tilted = card;
+      if (card) {
+        const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--rx', (.5 - py) * 9 + 'deg'); card.style.setProperty('--ry', (px - .5) * 9 + 'deg');
+      }
+      const btn = e.target.closest && e.target.closest('header button:not(.status-tab-btn)');
+      if (magnet && magnet !== btn) magnet.style.translate = '';
+      magnet = btn;
+      if (btn) { const r = btn.getBoundingClientRect(); btn.style.translate = `${(e.clientX - r.left - r.width / 2) * .18}px ${(e.clientY - r.top - r.height / 2) * .25}px`; }
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { clear(tilted); });
+  }
+
+  // ---------- dokunmatik: dalga, kaydırarak sekme, sürükleyerek kapatma ----------
+  function touch() {
+    if (android && !calm) addEventListener('pointerdown', e => {
+      const el = e.target.closest('button, a, .movie-card, label');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const box = make('fx-ripple');
+      Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
+      const dot = make('', box, 'i'), size = Math.hypot(r.width, r.height) * 2;
+      Object.assign(dot.style, { width: size + 'px', height: size + 'px', left: e.clientX - r.left - size / 2 + 'px', top: e.clientY - r.top - size / 2 + 'px' });
+      setTimeout(() => box.remove(), 600);
+    }, { passive: true });
+    // listede sağa/sola kaydır → sekme değiştir
+    const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
+    const main = $('main');
+    let sx = null, sy = 0;
+    main.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      // kenarlar iOS "geri" hareketine bırakılır
+      sx = (e.touches.length === 1 && t.clientX > 28 && t.clientX < innerWidth - 28) ? t.clientX : null;
+      sy = t.clientY;
+    }, { passive: true });
+    main.addEventListener('touchend', e => {
+      if (sx === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+      if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      const i = order.indexOf(($('.status-tab-btn.is-active') || {}).dataset?.tab || 'to_watch');
+      const next = order[i + (dx < 0 ? 1 : -1)];
+      if (next) setStatusTab(next);
+    }, { passive: true });
+
+    // alttan açılan pencereyi aşağı çekerek kapat
+    const closers = { 'detail-modal': () => closeDetailModalDirect(), 'add-modal': () => closeAddModalDirect(), 'stats-modal': () => closeStatsModalDirect() };
+    Object.keys(closers).forEach(id => {
+      const sheet = document.getElementById(id).firstElementChild;
+      let y0 = null, dy = 0;
+      sheet.addEventListener('touchstart', e => {
+        y0 = (innerWidth < 768 && sheet.scrollTop <= 0 && !e.target.closest('input, textarea, select')) ? e.touches[0].clientY : null;
+        dy = 0;
+      }, { passive: true });
+      sheet.addEventListener('touchmove', e => {
+        if (y0 === null) return;
+        dy = e.touches[0].clientY - y0;
+        if (dy <= 0) { sheet.style.transform = ''; return; }
+        e.preventDefault();
+        sheet.style.transition = 'none'; sheet.style.transform = `translateY(${dy}px)`;
+      }, { passive: false });
+      const end = () => {
+        if (y0 === null) return;
+        y0 = null; sheet.style.transition = 'transform .3s cubic-bezier(.22,1.3,.36,1)';
+        if (dy > 110) { buzz(15); sheet.style.transform = 'translateY(100%)'; closers[id](); }
+        else sheet.style.transform = '';
+      };
+      sheet.addEventListener('touchend', end); sheet.addEventListener('touchcancel', end);
+    });
+  }
+
+  function init() {
+    desktop(); touch();
+    markTab('to_watch');
+    const up = make('fx-top', document.body, 'button');
+    up.type = 'button'; up.textContent = '↑'; up.setAttribute('aria-label', 'Yukarı çık');
+    up.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+    const onScroll = () => up.classList.toggle('show', scrollY > 600);
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', movePills);
+    if (document.fonts) document.fonts.ready.then(movePills);
+    setTimeout(movePills, 400);
+  }
+
+  splash();
+  return { init, rendered, favorite, cardOut, dice, countUp, setBadge, progress, tab };
+})();
 
 </script>
 </body>
