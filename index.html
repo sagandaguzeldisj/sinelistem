@@ -2011,7 +2011,6 @@ function movePill(tab) {
     }
 
 function popFavorite(id) {
-      if (!isMobileUI()) return;
       const svg = document.querySelector('[data-favid="' + id + '"] svg');
       if (!svg) return;
       svg.classList.remove('fav-pop');
@@ -2022,7 +2021,7 @@ function popFavorite(id) {
 
 function setupScrollReveal() {
       if (window._revIO) { window._revIO.disconnect(); window._revIO = null; }
-      if (!isMobileUI() || !('IntersectionObserver' in window)) return;
+      if (!('IntersectionObserver' in window)) return;
       const cards = document.querySelectorAll('#movie-list .movie-card');
       if (cards.length <= 10) return;
       let fired = false;
@@ -2069,7 +2068,7 @@ function setBadge(el, val) {
     }
 
 function sparkBurst(el) {
-      if (!el || !isMobileUI()) return;
+      if (!el) return;
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       for (let i = 0; i < 8; i++) {
