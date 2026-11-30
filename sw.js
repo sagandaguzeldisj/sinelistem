@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sinelistem-v7';
+const CACHE_NAME = 'sinelistem-v8';
 const ASSETS = [
   './', './index.html', './manifest.json', './tailwind.js', './fx.js', './fx.css',
   './icon-512.png', './icon-192.png', './icon-maskable.png', './icon.svg'

@@ -2,16 +2,8 @@
 :root { --spring: cubic-bezier(.34, 1.56, .64, 1); --smooth: cubic-bezier(.22, 1, .36, 1); }
 .platform-android { --spring: cubic-bezier(.2, 1.3, .2, 1); --smooth: cubic-bezier(.2, 0, 0, 1); }
 
-/* arka plan */
-.fx-aurora, .fx-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.fx-stars { width: 100%; height: 100%; }
-.fx-aurora i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: .2; animation: fxDrift 18s ease-in-out infinite alternate; }
-.fx-aurora i:nth-child(1) { background: radial-gradient(circle, #f43f5e, transparent 65%); top: -30vmax; left: -25vmax; }
-.fx-aurora i:nth-child(2) { background: radial-gradient(circle, #6366f1, transparent 65%); top: 10vh; right: -35vmax; animation-duration: 23s; animation-delay: -6s; }
-.fx-aurora i:nth-child(3) { background: radial-gradient(circle, #06b6d4, transparent 65%); bottom: -35vmax; left: 5vw; animation-duration: 27s; animation-delay: -12s; }
-.fx-aurora i:nth-child(4) { background: radial-gradient(circle, #f59e0b, transparent 65%); bottom: 5vh; right: -25vmax; width: 50vmax; height: 50vmax; animation-duration: 20s; }
-@keyframes fxDrift { to { transform: translate(14vmax, 9vmax) scale(1.25) rotate(40deg); } }
-.fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+/* arka plan: her yer başlıkla aynı lacivert, üstünde soluk yıldızlar */
+.fx-stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
 /* açılış */
 .fx-splash { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 40%, #241047, #0a0e1a 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .4s, transform .45s var(--smooth); }
@@ -64,8 +56,8 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 @keyframes fxFlash { from { color: #fbbf24; opacity: .2; } }
 
 /* liste ve kartlar */
-#movie-list.fx-slide { animation: fxSlide .4s var(--smooth) backwards; }
-@keyframes fxSlide { from { opacity: 0; translate: var(--from) 0; } }
+#movie-list.fx-slide { animation: fxSlide .2s var(--smooth) backwards; }
+@keyframes fxSlide { from { opacity: .5; translate: var(--from) 0; } }
 .movie-card { position: relative; }
 .movie-card.fx-wait { opacity: 0; }
 .movie-card.fx-reveal { animation: fxRise .55s var(--spring) backwards; }
@@ -79,17 +71,13 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 
 /* masaüstü */
 @media (hover: hover) {
-  .platform-desktop .movie-card:hover { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.02); transition: transform .08s linear, border-color .2s, box-shadow .2s; z-index: 2; }
-  .platform-desktop .movie-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(129, 140, 248, .22), transparent 55%); }
-  .platform-desktop .movie-card:hover::after { opacity: 1; }
+  .platform-desktop .movie-card:hover { background-color: #111827; box-shadow: none; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.02); transition: transform .08s linear, border-color .2s, box-shadow .2s; z-index: 2; }
   .platform-desktop .movie-card:hover h3 { color: #fde68a; }
   .platform-desktop header button, .platform-desktop a { transition: translate .15s ease-out, transform .25s var(--spring), background-color .2s, color .2s; }
   .platform-desktop .tag-btn:hover, .platform-desktop .format-btn:hover { transform: translateY(-3px) scale(1.06); }
   .platform-desktop .status-tab-btn:hover svg { animation: fxTab .55s var(--spring); }
   .platform-desktop #star-rating-container button:hover { transform: scale(1.5) rotate(18deg); color: #fbbf24; }
 }
-.fx-cursor { position: fixed; left: -210px; top: -210px; width: 420px; height: 420px; border-radius: 50%; pointer-events: none; z-index: 45; opacity: 0; mix-blend-mode: screen; background: radial-gradient(circle, rgba(99, 102, 241, .14), transparent 65%); transition: transform .18s ease-out, opacity .3s; }
-
 /* pencereler */
 .modal-backdrop.closing { animation: fxFadeOut .23s ease-in forwards !important; pointer-events: none; }
 .modal-backdrop.closing > div { animation: fxSheetOut .23s ease-in forwards !important; }
@@ -108,12 +96,10 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 .fx-selected svg { animation: fxTab .55s var(--spring); }
 
 /* efektler */
-.fx-ring { position: fixed; width: 20px; height: 20px; margin: -10px; border: 3px solid #fbbf24; border-radius: 50%; z-index: 89; pointer-events: none; animation: fxRing .6s ease-out forwards; }
-@keyframes fxRing { to { scale: 5; opacity: 0; } }
+/* efektler */
 .fx-ripple { position: fixed; overflow: hidden; pointer-events: none; z-index: 88; }
 .fx-ripple i { position: absolute; border-radius: 50%; background: rgba(255,255,255,.22); animation: fxRipple .55s ease-out forwards; }
 @keyframes fxRipple { from { scale: 0; } to { scale: 1; opacity: 0; } }
-.fx-tap { position: fixed; width: 46px; height: 46px; margin: -23px; border-radius: 50%; pointer-events: none; z-index: 88; background: radial-gradient(circle, rgba(255,255,255,.4), transparent 70%); animation: fxRipple .45s ease-out forwards; }
 .platform-ios .movie-card, .platform-ios button { transition: transform .4s var(--spring), background-color .2s, color .2s, border-color .2s; }
 .platform-ios .movie-card:active { transform: scale(.94); }
 .platform-ios button:active { transform: scale(.88); }
@@ -134,9 +120,19 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 
 .fx-top { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 44px; height: 44px; border-radius: 50%; z-index: 40; color: #fff; font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #f43f5e); box-shadow: 0 8px 24px -6px #6366f1; opacity: 0; scale: 0; pointer-events: none; transition: opacity .3s, scale .4s var(--spring); }
 .fx-top.show { opacity: 1; scale: 1; pointer-events: auto; }
-@media (min-width: 1024px) { .fx-top { bottom: 28px; right: 28px; } }
+@media (min-width: 1280px) { .fx-top { bottom: 28px; right: 28px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; }
 }
 main { overflow-x: clip; }  /* kayma animasyonu yatay kaydırma yaratmasın */
+
+/* alt menü: renkli arka plan ve çerçeve yok, yalnızca yazı rengi değişir */
+nav .fx-pill { display: none; }
+nav .status-tab-btn, nav .status-tab-btn:active { box-shadow: none; outline: none; border: 0; }
+button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden algıla */
+/* dokunmatikte kart girişleri kısa */
+@media (hover: none) {
+  .movie-card-enter { animation-duration: .22s; }
+  .platform-ios button { transition-duration: .15s; }
+}

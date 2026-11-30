@@ -14,56 +14,18 @@ const FX = (() => {
   const replay = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
   const buzz = p => { if (android && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
   const rand = (a, b) => a + Math.random() * (b - a);
-  const COLORS = ['#f43f5e', '#f59e0b', '#22d3ee', '#a78bfa', '#34d399', '#f472b6', '#fde047'];
-
-  // ---------- parçacıklar (tek tuval) ----------
-  let cv, cx, parts = [], running = false;
+ 
   function sizeCanvas(c) {
     const d = Math.min(devicePixelRatio || 1, 2);
     c.width = innerWidth * d; c.height = innerHeight * d;
     c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
   }
-  function loop() {
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 30);
-    parts.forEach(p => {
-      p.vy += p.g; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= 1;
-      cx.save(); cx.globalAlpha = Math.min(1, p.life / 25); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
-      if (p.txt) { cx.font = p.s + 'px sans-serif'; cx.fillText(p.txt, 0, 0); }
-      else if (p.round) { cx.beginPath(); cx.arc(0, 0, p.s / 2, 0, 7); cx.fill(); }
-      else cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2 * (1 + Math.sin(p.r * 3)));
-      cx.restore();
-    });
-    if (parts.length) requestAnimationFrame(loop);
-    else { running = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
-  }
-  function emit(list) {
-    if (calm) return;
-    if (!cv) { cv = make('fx-canvas', document.body, 'canvas'); cx = cv.getContext('2d'); sizeCanvas(cv); }
-    parts = parts.concat(list).slice(-600);
-    if (!running) { running = true; requestAnimationFrame(loop); }
-  }
-  function burst(x = innerWidth / 2, y = innerHeight / 3, n = 36, speed = 7, txt) {
-    emit(Array.from({ length: n }, () => {
-      const a = rand(0, Math.PI * 2), v = rand(2, speed);
-      return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, g: .18, r: rand(0, 6), vr: rand(-.25, .25), s: txt ? rand(12, 22) : rand(5, 10), c: COLORS[Math.random() * COLORS.length | 0], life: rand(45, 85), round: Math.random() < .4, txt };
-    }));
-  }
-  function celebrate() {
-    buzz([20, 40, 30]);
-    const n = innerWidth < 768 ? 70 : 120;
-    [[0, 1], [innerWidth, -1]].forEach(([x, dir]) => emit(Array.from({ length: n }, () => ({
-      x, y: innerHeight * .72, vx: dir * rand(2, innerWidth / 55 + 4), vy: rand(-17, -5), g: .27, r: rand(0, 6), vr: rand(-.3, .3), s: rand(6, 12), c: COLORS[Math.random() * COLORS.length | 0], life: rand(90, 150)
-    }))));
-    setTimeout(() => burst(innerWidth / 2, innerHeight * .35, 14, 8, '🍿'), 180);
-  }
 
-  // ---------- arka plan ----------
+  // ---------- arka plan: yalnızca soluk yıldızlar ----------
   function ambient() {
-    const a = make('fx-aurora'); a.setAttribute('aria-hidden', 'true'); a.innerHTML = '<i></i><i></i><i></i><i></i>';
     if (calm) return;
     const c = make('fx-stars', document.body, 'canvas'), g = c.getContext('2d');
-    let stars = [], shoot = null, last = 0;
+    let stars = [], last = 0;
     const reset = () => {
       sizeCanvas(c);
       stars = Array.from({ length: innerWidth < 768 ? 45 : 100 }, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(.5, 2), v: rand(.05, .28), p: rand(0, 6) }));
@@ -78,12 +40,6 @@ const FX = (() => {
         g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t / 900 + s.p)); g.fillStyle = '#c7d2fe';
         g.beginPath(); g.arc(s.x, s.y, s.s, 0, 7); g.fill();
       });
-      if (!shoot && Math.random() < .006) shoot = { x: rand(0, innerWidth), y: rand(0, innerHeight / 2), l: 30 };
-      if (shoot) {
-        g.globalAlpha = shoot.l / 30; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(shoot.x, shoot.y); g.lineTo(shoot.x - 60, shoot.y - 26); g.stroke();
-        shoot.x += 11; shoot.y += 4.8; if (--shoot.l <= 0) shoot = null;
-      }
     };
     requestAnimationFrame(frame);
   }
@@ -149,19 +105,9 @@ const FX = (() => {
     const el = $(`[data-card="${Number(id)}"]`);
     if (calm || !el) return done();
     el.classList.add('fx-out');
-    const r = el.getBoundingClientRect();
-    if (r.bottom > 0 && r.top < innerHeight) burst(r.left + r.width / 2, r.top + r.height / 2, 18, 6);
     setTimeout(done, 380);
   }
-  function favorite(id, on) {
-    buzz(on ? 25 : 10);
-    const b = $(`[data-favid="${Number(id)}"]`);
-    const m = $('#detail-modal').classList.contains('hidden') ? b : $('#modal-fav-btn');
-    if (!on || !m) return;
-    const r = m.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    burst(x, y, 22, 6); burst(x, y, 6, 5, '⭐');
-    if (!calm) { const ring = make('fx-ring'); ring.style.left = x + 'px'; ring.style.top = y + 'px'; setTimeout(() => ring.remove(), 600); }
-  }
+  function favorite(id, on) { buzz(on ? 25 : 10); }
 
   // ---------- zar: kayan isimler ----------
   let rolling = false;
@@ -175,7 +121,7 @@ const FX = (() => {
     let i = 0, delay = 55, timer;
     const finish = () => {
       if (!rolling) return;
-      rolling = false; clearTimeout(timer); o.remove(); done(); burst(innerWidth / 2, innerHeight / 3, 50, 10);
+      rolling = false; clearTimeout(timer); o.remove(); done();
     };
     const step = () => {
       const last = i++ >= 13;
@@ -213,26 +159,22 @@ const FX = (() => {
   // ---------- masaüstü: 3B eğilme, ışık, imleç halesi, mıknatıs ----------
   function desktop() {
     if (calm || !matchMedia('(hover: hover)').matches) return;
-    const glow = make('fx-cursor');
     let tilted, magnet;
     const clear = el => { if (el) ['--rx', '--ry'].forEach(p => el.style.removeProperty(p)); };
     addEventListener('pointermove', e => {
-      glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; glow.style.opacity = 1;
       const card = e.target.closest && e.target.closest('.movie-card');
       if (tilted && tilted !== card) clear(tilted);
       tilted = card;
       if (card) {
         const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
         card.style.setProperty('--rx', (.5 - py) * 9 + 'deg'); card.style.setProperty('--ry', (px - .5) * 9 + 'deg');
-        card.style.setProperty('--mx', px * 100 + '%'); card.style.setProperty('--my', py * 100 + '%');
       }
       const btn = e.target.closest && e.target.closest('header button:not(.status-tab-btn)');
       if (magnet && magnet !== btn) magnet.style.translate = '';
       magnet = btn;
       if (btn) { const r = btn.getBoundingClientRect(); btn.style.translate = `${(e.clientX - r.left - r.width / 2) * .18}px ${(e.clientY - r.top - r.height / 2) * .25}px`; }
     }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', () => { glow.style.opacity = 0; clear(tilted); });
-    addEventListener('click', e => burst(e.clientX, e.clientY, 8, 3.5));
+    document.documentElement.addEventListener('pointerleave', () => { clear(tilted); });
   }
 
   // ---------- dokunmatik: dalga, kaydırarak sekme, sürükleyerek kapatma ----------
@@ -247,11 +189,6 @@ const FX = (() => {
       Object.assign(dot.style, { width: size + 'px', height: size + 'px', left: e.clientX - r.left - size / 2 + 'px', top: e.clientY - r.top - size / 2 + 'px' });
       setTimeout(() => box.remove(), 600);
     }, { passive: true });
-    if (ios && !calm) addEventListener('pointerdown', e => {
-      if (!e.target.closest('button, .movie-card')) return;
-      const d = make('fx-tap'); d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; setTimeout(() => d.remove(), 500);
-    }, { passive: true });
-
     // listede sağa/sola kaydır → sekme değiştir
     const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
     const main = $('main');
@@ -305,11 +242,11 @@ const FX = (() => {
     up.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
     const onScroll = () => up.classList.toggle('show', scrollY > 600);
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', () => { movePills(); if (cv) sizeCanvas(cv); });
+    addEventListener('resize', movePills);
     if (document.fonts) document.fonts.ready.then(movePills);
     setTimeout(movePills, 400);
   }
 
   splash();
-  return { init, rendered, favorite, celebrate, cardOut, dice, burst, countUp, setBadge, progress, tab };
+  return { init, rendered, favorite, cardOut, dice, countUp, setBadge, progress, tab };
 })();
