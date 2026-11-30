@@ -1,6 +1,6 @@
-const CACHE_NAME = 'sinelistem-v8';
+const CACHE_NAME = 'sinelistem-v9';
 const ASSETS = [
-  './', './index.html', './manifest.json', './tailwind.js', './fx.js', './fx.css',
+  './', './index.html', './manifest.json', './tailwind.js', './fx.js?v=3', './fx.css?v=3',
   './icon-512.png', './icon-192.png', './icon-maskable.png', './icon.svg'
 ];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -44,8 +44,9 @@ self.addEventListener('fetch', event => {
   }
   // Önce ağ (güncellemeler hemen ulaşsın), ağ yoksa önbellek
   const key = request.mode === 'navigate' ? './index.html' : request;
+  // 'no-cache': tarayıcının eski kopyasını sunucuya sormadan kullanma
   event.respondWith(
-    fetch(request)
+    fetch(request.url, { cache: 'no-cache' })
       .then(r => store(key, r))
       .catch(() => caches.match(key).then(hit => hit || Response.error()))
   );
