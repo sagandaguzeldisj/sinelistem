@@ -1,7 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>SineListem • 432 Film, Dizi & Belgesel</title>
   
@@ -18,9 +20,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./tailwind.js"></script>
 
   <script>
+    window.tailwind = window.tailwind || {};
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -107,14 +110,13 @@
       background-color: #111827;
       border: 1px solid rgba(31, 41, 61, 0.85);
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
-      will-change: transform;
     }
     .movie-card:active {
       transform: scale(0.975);
       border-color: rgba(99, 102, 241, 0.55);
     }
     .movie-card-enter {
-      animation: cardEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: cardEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     @keyframes cardEnter {
       from {
@@ -154,7 +156,7 @@
       to { opacity: 1; }
     }
     .modal-sheet {
-      animation: slideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: slideUp 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) backwards;
     }
     @keyframes slideUp {
       from { transform: translateY(100%); opacity: 0.4; }
@@ -171,10 +173,10 @@
     .animate-scaleIn {
       animation: scaleIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+    @media (min-width: 1024px) {
+      body { padding-bottom: 36px; }
+    }
     @media (min-width: 768px) {
-      body {
-        padding-bottom: 36px;
-      }
       ::-webkit-scrollbar {
         width: 8px;
         height: 8px;
@@ -192,7 +194,7 @@
         box-shadow: 0 16px 32px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(99, 102, 241, 0.18);
       }
       .modal-sheet {
-        animation: modalFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: modalFadeIn 0.34s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
       }
     }
     @keyframes toastFade {
@@ -211,65 +213,9 @@
       }
     }
   
-        /* ===== CANLI SİTE - EXTRA ANİMASYON CSS ===== */
-        #nav-pill {
-          position: absolute;
-          top: 0; left: 0;
-          height: 100%;
-          border-radius: 9999px;
-          background: rgba(239,68,68,0.18);
-          transition: transform 0.35s cubic-bezier(.4,1.4,.6,1), width 0.35s cubic-bezier(.4,1.4,.6,1);
-          pointer-events: none;
-          z-index: 0;
-        }
-        .spark {
-          position: absolute;
-          width: 6px; height: 6px;
-          border-radius: 50%;
-          background: #ef4444;
-          pointer-events: none;
-          animation: sparkBurstAnim 0.5s ease-out forwards;
-        }
-        @keyframes sparkBurstAnim {
-          0%   { transform: translate(0,0) scale(1); opacity: 1; }
-          100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
-        }
-        @keyframes favPop {
-          0%   { transform: scale(1); }
-          40%  { transform: scale(1.45) rotate(-10deg); }
-          70%  { transform: scale(0.9) rotate(5deg); }
-          100% { transform: scale(1) rotate(0deg); }
-        }
-        .fav-pop { animation: favPop 0.45s cubic-bezier(.4,1.6,.6,1) forwards; }
-        @keyframes cardOutAnim {
-          0%   { opacity: 1; transform: scale(1) translateX(0); }
-          100% { opacity: 0; transform: scale(0.9) translateX(-40px); }
-        }
-        .card-out { animation: cardOutAnim 0.28s ease-in forwards; }
-        @keyframes tabPop {
-          0%   { transform: scale(1); }
-          50%  { transform: scale(1.18); }
-          100% { transform: scale(1); }
-        }
-        .tab-pop { animation: tabPop 0.3s cubic-bezier(.4,1.6,.6,1); }
-        .scroll-reveal {
-          opacity: 0;
-          transform: translateY(18px);
-          transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-        .scroll-reveal.revealed {
-          opacity: 1;
-          transform: translateY(0);
-        }
-        @keyframes listEnter {
-          from { opacity: 0; transform: translateY(12px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .list-enter {
-          animation: listEnter 0.35s ease forwards;
-        }
-        /* ===== END EXTRA CSS ===== */
-        </style>
+              </style>
+  <link rel="stylesheet" href="./fx.css">
+</head>
 </head>
 <body class="min-h-[100dvh] text-slate-100 flex flex-col font-sans antialiased">
 
@@ -295,26 +241,31 @@
         </div>
 
         <!-- Desktop Navigation Tabs (Hidden on Mobile) -->
-        <div class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/90 shadow-inner">
-          <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-400 bg-rose-500/10 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+        <div id="desk-tabs" class="relative hidden lg:flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/90 shadow-inner">
+          <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex items-center gap-1.5 px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-400 bg-rose-500/10 transition cursor-pointer">
+            <svg class="hidden xl:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
             <span>İzleyeceklerim</span>
             <span data-badge="to_watch" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-500 text-white leading-none">432</span>
           </button>
-          <button onclick="setStatusTab('watched')" data-tab="watched" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <button onclick="setStatusTab('watched')" data-tab="watched" class="status-tab-btn flex items-center gap-1.5 px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+            <svg class="hidden xl:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span>İzlediklerim</span>
             <span data-badge="watched" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500 text-white leading-none">0</span>
           </button>
-          <button onclick="setStatusTab('dropped')" data-tab="dropped" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          <button onclick="setStatusTab('dropped')" data-tab="dropped" class="status-tab-btn flex items-center gap-1.5 px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+            <svg class="hidden xl:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span>Yarıda</span>
             <span data-badge="dropped" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500 text-white leading-none">0</span>
           </button>
-          <button onclick="setStatusTab('favorites')" data-tab="favorites" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+          <button onclick="setStatusTab('favorites')" data-tab="favorites" class="status-tab-btn flex items-center gap-1.5 px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+            <svg class="hidden xl:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
             <span>Favoriler</span>
             <span data-badge="favorites" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 leading-none">0</span>
+          </button>
+          <button onclick="setStatusTab('past')" data-tab="past" class="status-tab-btn flex items-center gap-1.5 px-2 xl:px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+            <svg class="hidden xl:block w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Geçmiş</span>
+            <span data-badge="past" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-violet-500 text-white leading-none">0</span>
           </button>
         </div>
 
@@ -366,7 +317,7 @@
       <!-- Row 3: FORMAT FILTERS (Tümü, Film, Dizi, Belgesel) -->
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <button onclick="setFormatFilter('all')" data-format="all" class="format-btn px-3 py-1 rounded-xl text-xs font-bold transition active:scale-95 bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 whitespace-nowrap">
-          Tümü (<span id="count-all">426</span>)
+          Tümü (<span id="count-all">432</span>)
         </button>
         <button onclick="setFormatFilter('Film')" data-format="Film" class="format-btn px-3 py-1 rounded-xl text-xs font-bold transition active:scale-95 bg-slate-800/80 text-slate-300 hover:text-white border border-slate-700/60 whitespace-nowrap">
           🎬 Film (<span id="count-films">307</span>)
@@ -438,7 +389,7 @@
 
       <!-- Row 5: SORTING & ACTIVE COUNT -->
       <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-xs">
-        <span id="list-status-text" class="text-slate-400 font-semibold">Gösterilen: 426 yapım</span>
+        <span id="list-status-text" class="text-slate-400 font-semibold">Gösterilen: 432 yapım</span>
         
         <div class="flex items-center space-x-1.5">
           <span class="text-slate-500 text-[11px] font-medium">Sırala:</span>
@@ -473,21 +424,21 @@
   </main>
 
   <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toast-container" class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+  <div id="toast-container" class="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
 
   <!-- BOTTOM FIXED NAVIGATION (4 Main Tabs: İzleyeceklerim, İzlediklerim, Yarıda Kalanlar, Favoriler) -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom md:hidden">
-    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 px-3 py-2">
-      <div id="nav-pill" aria-hidden="true"></div>
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom lg:hidden">
+    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-2">
+      
       <!-- İzleyeceklerim Tab -->
       <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-rose-400 bg-rose-500/10 transition active:scale-95">
         <div class="relative">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
-          <span id="badge-to-watch" data-badge="to_watch" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white shadow-sm">426</span>
+          <span id="badge-to-watch" data-badge="to_watch" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white shadow-sm">432</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">İzleyeceklerim</span>
+        <span class="text-[11px] font-bold mt-1">İzlenecek</span>
       </button>
 
       <!-- İzlediklerim Tab -->
@@ -498,7 +449,7 @@
           </svg>
           <span id="badge-watched" data-badge="watched" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500 text-white shadow-sm">0</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">İzlediklerim</span>
+        <span class="text-[11px] font-bold mt-1">İzlenen</span>
       </button>
 
       <!-- Yarıda Kalanlar Tab -->
@@ -521,6 +472,13 @@
           <span id="badge-favorites" data-badge="favorites" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 shadow-sm">0</span>
         </div>
         <span class="text-[11px] font-bold mt-1">Favoriler</span>
+      </button>
+      <button onclick="setStatusTab('past')" data-tab="past" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-slate-400 hover:text-slate-200 transition">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span data-badge="past" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 rounded-full bg-violet-500 text-white">0</span>
+        </div>
+        <span class="text-[11px] font-bold mt-1">Geçmiş</span>
       </button>
     </div>
   </nav>
@@ -594,7 +552,7 @@
       <!-- STATUS & RATING ACTIONS -->
       <div class="space-y-3 pt-1">
         <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">İzleme Durumu</label>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-4 gap-1.5">
           <button id="btn-status-to-watch" onclick="setModalStatus('to_watch')" class="py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
             <span>İzleyeceğim</span>
@@ -606,6 +564,10 @@
           <button id="btn-status-dropped" onclick="setModalStatus('dropped')" class="py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>Yarıda Kaldı</span>
+          </button>
+          <button id="btn-status-past" onclick="setModalStatus('past')" class="py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Geçmiş</span>
           </button>
         </div>
 
@@ -752,7 +714,7 @@
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
           <span class="text-[11px] text-slate-400 font-bold uppercase block">Toplam</span>
-          <span id="stat-total" class="text-xl font-black text-white">426</span>
+          <span id="stat-total" class="text-xl font-black text-white">432</span>
         </div>
         <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
           <span class="text-[11px] text-slate-400 font-bold uppercase block">İzlenen</span>
@@ -783,8 +745,10 @@
         <div class="space-y-2 pt-2 border-t border-slate-800">
           <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">☁️ Otomatik Eşitleme</label>
           <input id="sync-url" type="url" autocapitalize="off" autocorrect="off" placeholder="Proje adresi (https://xxxx.supabase.co)" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
-          <input id="sync-key" type="text" autocapitalize="off" autocorrect="off" placeholder="Anon (public) anahtar" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <input id="sync-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Anon (public) anahtar" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
           <input id="sync-code" type="text" autocapitalize="off" autocorrect="off" placeholder="Eşitleme kodu (iki cihazda aynı olsun)" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <button onclick="generateSyncCode()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition">🔑 Yeni gizli kod üret</button>
+          <p class="text-[10px] text-slate-500 leading-snug">Kod şifre gibidir: kimseyle paylaşma, GitHub'a yazma. Tüm cihazlarına aynı adres, anahtar ve kodu gir.</p>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="saveSyncSettings()" class="py-2.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet ve Eşitle</button>
             <button onclick="clearSyncSettings()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition">Eşitlemeyi Kapat</button>
@@ -814,6 +778,7 @@
   </div>
 
   <!-- JAVASCRIPT APPLICATION CORE -->
+  <script src="./fx.js"></script>
   <script>
     const PAST_MOVIES = [{"id":100001,"title":"Upgrade (2018)","type":"Film","genre":"Bilim kurgu/aksiyon","duration":"100 dk","desc":"Yakın gelecekte, her şeyin otomasyona bağlandığı bir dünyada yaşayan Grey, saldırıya uğrayıp boynundan aşağısı felç kalır. Ona önerilen deneysel bir yapay zekâ çipi, bedenini yeniden kullanmasını sağlar. Grey bu yeni güçle, hayatını altüst eden saldırganların peşine düşer; ama çipin kendi planları da olabilir.","tags":["Bilim Kurgu","Aksiyon","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":7.5},{"id":100002,"title":"Transcendence (2014)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"119 dk","desc":"Yapay zekâ üzerine çalışan dahi bilim insanı Will Caster, teknolojiye karşı çıkan radikal bir grubun saldırısına uğrar. Karısı ve en yakın arkadaşı, onun zihnini bir bilgisayara aktarmaya çalışır. Bilinç dijital ortamda hızla güçlendikçe, insanlığın geleceği ve 'insan olmak' kavramı tartışmaya açılır.","tags":["Bilim Kurgu","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":6.2},{"id":100003,"title":"The Island (2005)","type":"Film","genre":"Bilim kurgu/aksiyon","duration":"136 dk","desc":"Dış dünyanın yaşanmaz hâle geldiğine inandırılan insanlar, steril bir tesiste her ayrıntısı kontrol edilen bir hayat sürer. Tek umutları, piyangoyla seçilip 'Ada'ya gönderilmektir. Lincoln, bu düzenin içinde bir şeylerin yolunda gitmediğini fark edince arkadaşı Jordan'la birlikte gerçeği aramaya başlar.","tags":["Bilim Kurgu","Aksiyon"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100004,"title":"Source Code (2011)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"93 dk","desc":"Helikopter pilotu Colter Stevens, kendini bir trende ve tanımadığı bir kadının karşısında uyanırken bulur. Sekiz dakika sonra tren patlar. Gizli bir askeri programla bu son sekiz dakikaya tekrar tekrar geri gönderilen Stevens, bombacıyı bulup yeni bir saldırıyı önlemek için zamanla yarışır.","tags":["Bilim Kurgu","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.5},{"id":100005,"title":"Lucy (2014)","type":"Film","genre":"Aksiyon/bilim kurgu","duration":"89 dk","desc":"Tayvan'da kendi isteği dışında tehlikeli bir işe bulaşan Lucy'nin vücuduna yeni bir madde girer. Madde, beyninin kapasitesini giderek daha fazla açar ve ona alışılmışın ötesinde yetenekler kazandırır. Peşindeki suç örgütüyle uğraşırken, bilgiye ve güce ulaştıkça kim olduğunu ve insanlığın sınırlarını sorgular.","tags":["Aksiyon","Bilim Kurgu"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100006,"title":"Edge of Tomorrow (2014)","type":"Film","genre":"Bilim kurgu/aksiyon","duration":"113 dk","desc":"Dünya'yı istila eden Mimic adlı uzaylı ırkına karşı savaşan insanlık zor durumdadır. Tecrübesiz subay William Cage savaş alanına atıldığı ilk gün ölür ve aynı günün sabahına uyanır. Her ölümde yeniden başlayan bu döngüde, savaşçı Rita Vrataski'yle birlikte savaşı kazanmanın yolunu aramaya başlar.","tags":["Bilim Kurgu","Aksiyon","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.9},{"id":100007,"title":"The Matrix (1999)","type":"Film","genre":"Bilim kurgu/aksiyon","duration":"136 dk","desc":"Gündüz sıradan bir yazılımcı, geceleri ise Neo adıyla bilinen bir bilgisayar korsanıdır. Gizemli bir mesajın peşinden giderken yaşadığı dünyanın göründüğü gibi olmadığını öğrenir. Morpheus ve ekibiyle tanışan Neo, önünde duran iki seçenekten birini seçmek zorunda kalır.","tags":["Bilim Kurgu","Aksiyon"],"status":"past","rating":0,"userNote":"","imdb":8.7},{"id":100008,"title":"Inception (2010)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"148 dk","desc":"Dom Cobb, insanların rüyalarına girip zihinlerindeki sırları çalabilen yetenekli bir hırsızdır. Hayatını geri kazanmasını sağlayabilecek imkânsız bir görev teklif edilir: bir kişinin zihnine bir fikir yerleştirmek. Ekibi çok katmanlı rüyalara dalarken, her seviyede farklı tehlikelerle karşılaşır.","tags":["Bilim Kurgu","Gerilim","Aksiyon"],"status":"past","rating":0,"userNote":"","imdb":8.8},{"id":100009,"title":"Interstellar (2014)","type":"Film","genre":"Bilim kurgu/drama","duration":"169 dk","desc":"Dünya'da mahsullerin tükenmesiyle insanlığın geleceği tehlikeye girer. Eski bir pilot olan Cooper, gizli bir ekibe katılıp yeni yaşanabilir gezegenler bulmak için uzayın derinliklerine gönderilir. Yolculuk sürerken zaman ve mesafe, ailesine verdiği sözle çatışmaya başlar.","tags":["Bilim Kurgu","Dram"],"status":"past","rating":0,"userNote":"","imdb":8.7},{"id":100010,"title":"Looper (2012)","type":"Film","genre":"Bilim kurgu/aksiyon","duration":"119 dk","desc":"2044'te işleri olan 'looper'lar, gelecekten gönderilen kişileri öldürmekle görevlidir. Joe de bunlardan biridir. Bir gün hedefinin kendi yaşlı hâli olduğunu görünce planlar bozulur. Genç ve yaşlı Joe, geleceği ve kendi seçimlerini kurtarmak için karşı karşıya gelir.","tags":["Bilim Kurgu","Aksiyon","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.4},{"id":100011,"title":"Predestination (2014)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"97 dk","desc":"Zaman yolculuğu yapan bir ajan, kariyerinin son görevinde bir barda tuhaf bir adamla karşılaşır. Adam ona hayatını anlatmaya başlar ve bu hikâye göründüğünden çok daha karmaşıktır. Film, geçmiş, gelecek ve kimlik üzerine kafa karıştıran bir yolculuğa çıkarır.","tags":["Bilim Kurgu","Gerilim","Zaman Döngüsü","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":7.4},{"id":100012,"title":"The Butterfly Effect (2004)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"113 dk","desc":"Evan, çocukluğunda yaşadığı travmatik olayları hatırlamayan genç bir adamdır. Eski günlüklerini okuyarak geçmişine geri dönebildiğini keşfeder. Bir şeyi düzeltmeye çalıştıkça şimdiki hayatı beklenmedik biçimlerde değişir ve her müdahalenin bir bedeli olduğunu görür.","tags":["Bilim Kurgu","Gerilim","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.6},{"id":100013,"title":"Shutter Island (2010)","type":"Film","genre":"Gerilim/gizem","duration":"138 dk","desc":"1954'te federal ajan Teddy Daniels, sığınak gibi bir ruh sağlığı hastanesinin bulunduğu Shutter Island'a gelir. Amacı, odasından kaybolan bir hastayı bulmaktır. Fırtına adayı dünyadan koparırken Teddy, burada olanların yalnızca bir kayıp vakasından ibaret olmadığını anlamaya başlar.","tags":["Gerilim","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.2},{"id":100014,"title":"The Prestige (2006)","type":"Film","genre":"Gizem/gerilim","duration":"130 dk","desc":"19. yüzyıl Londra'sında iki genç sihirbaz, bir trajedi sonrasında amansız rakip olur. Biri tutkusunu, diğeri ustalığını öne çıkarır. Birbirlerinin en büyük numarasının sırrını çözmek için her şeyi göze alırlar; ama bu mücadelenin bedeli giderek ağırlaşır.","tags":["Gizem","Gerilim","Dram","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.5},{"id":100015,"title":"Memento (2000)","type":"Film","genre":"Gerilim/gizem","duration":"113 dk","desc":"Leonard, eşinin öldürülmesi sırasında aldığı darbe yüzünden yeni anılar oluşturamaz. Fotoğraflar, notlar ve vücuduna yaptırdığı dövmelerle katili bulmaya çalışır. Hikâye geriye doğru ilerler ve izleyici de Leonard gibi neyin gerçek olduğunu sorgular.","tags":["Gerilim","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.4},{"id":100016,"title":"Se7en (1995)","type":"Film","genre":"Suç/gerilim","duration":"127 dk","desc":"Emekliliğine bir hafta kalan tecrübeli dedektif Somerset ile idealist genç ortağı Mills, bir şehirdeki seri cinayetleri araştırır. Cinayetler yedi ölümcül günahla bağlantılıdır. Katilin planı ilerledikçe iki dedektif de karanlık bir oyunun içine çekilir.","tags":["Suç","Gerilim","Gizem"],"status":"past","rating":0,"userNote":"","imdb":8.6},{"id":100017,"title":"Prisoners (2013)","type":"Film","genre":"Gerilim/suç","duration":"153 dk","desc":"Şükran Günü'nde iki küçük kız kaybolur. Polis dedektifi Loki ağır ağır ilerlerken, kızlardan birinin babası Keller çaresizlikle olayı kendi yöntemleriyle çözmeye karar verir. Film, adalet ile intikam arasındaki ince çizgiyi ve çaresizliğin insanı nereye götürebileceğini sorgular.","tags":["Gerilim","Suç","Gizem","Dram"],"status":"past","rating":0,"userNote":"","imdb":8.1},{"id":100018,"title":"Fight Club (1999)","type":"Film","genre":"Drama/gerilim","duration":"139 dk","desc":"Uykusuzluk çeken ve işinden bunalan bir ofis çalışanı, uçak yolculuğunda karizmatik Tyler Durden'la tanışır. İkisi birlikte gizli bir dövüş kulübü kurar. Kulüp büyüdükçe daha tehlikeli bir harekete dönüşür ve anlatıcı ne olup bittiğini sorgulamaya başlar.","tags":["Dram","Gerilim","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.8},{"id":100019,"title":"The Sixth Sense (1999)","type":"Film","genre":"Gizem/gerilim","duration":"107 dk","desc":"Çocuk psikoloğu Malcolm Crowe, kendini sıkıntılı bir hâlde bulunan Cole adında küçük bir çocuğa yardım etmeye çalışır. Cole'un korkularını anlamaya çalıştıkça, çocuğun yaşadıklarının sıradan olmadığını fark eder. Film, korku ile drama arasında ilerleyen etkileyici bir hikâye sunar.","tags":["Gizem","Gerilim","Korku","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.2},{"id":100020,"title":"The Others (2001)","type":"Film","genre":"Korku/gizem","duration":"104 dk","desc":"İkinci Dünya Savaşı sonrası, ıssız bir malikânede iki çocuğuyla yaşayan Grace, çocukların ışığa karşı ölümcül bir hassasiyeti olduğu için evi karanlıkta tutar. Yeni hizmetçilerin gelişinden sonra evde garip sesler ve olaylar başlar. Grace evde yalnız olmadıklarına ikna olur.","tags":["Korku","Gizem","Gerilim","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":7.6},{"id":100021,"title":"Identity (2003)","type":"Film","genre":"Gerilim/korku","duration":"90 dk","desc":"Şiddetli bir fırtına yüzünden ıssız bir motelde mahsur kalan on kişi, birer birer ölmeye başlar. Kimliği ve geçmişi birbirinden farklı olan insanlar, katilin aralarında olduğundan şüphelenir. Her geçen saat gerilim artarken sırlar da açığa çıkar.","tags":["Gerilim","Korku","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":7.3},{"id":100022,"title":"Donnie Darko (2001)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"113 dk","desc":"Huzursuz lise öğrencisi Donnie, bir gece Frank adlı tavşan maskeli bir figürün çağrısıyla evden çıkar. Frank ona dünyanın sona ermesine 28 gün kaldığını söyler. Bu sırada ondan habersiz bir kaza olur ve Donnie, çevresinde garip olayların yaşandığını fark eder.","tags":["Bilim Kurgu","Gerilim","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":8.0},{"id":100023,"title":"Fractured (2019)","type":"Film","genre":"Gerilim/gizem","duration":"100 dk","desc":"Ray, karısı ve kızıyla yolculuk yaparken kızının kolunu kırması üzerine hastaneye gider. Ray bekleme odasında uyuyakalır ve uyandığında karısı ile kızı ortada yoktur. Hastane ise ikisinin hiç kayıt altına alınmadığını söyler. Ray'in bu gizemi çözme mücadelesi başlar.","tags":["Gerilim","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.3},{"id":100024,"title":"Oldboy (2003)","type":"Film","genre":"Gerilim/aksiyon","duration":"120 dk","desc":"Dae-su, kızının doğum gününde bir gece alıkonulup bir odada hapsedilir ve uzun yıllar boyunca neden orada olduğunu bilmeden yaşar. Bir gün aniden serbest bırakılınca, kimin ve neden bunu yaptığını bulmak için amansız bir arayışa girer. Karanlık, sert ve sarsıcı bir intikam hikâyesidir.","tags":["Gerilim","Gizem","Aksiyon","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.3},{"id":100025,"title":"The Pianist (2002)","type":"Film","genre":"Drama/savaş","duration":"150 dk","desc":"Varşova'da yaşayan Yahudi piyanist Władysław Szpilman, İkinci Dünya Savaşı sırasında önce gettoya hapsedilir, sonra ailesinden ayrılır. Şehrin yıkımı ve insanlığın karanlık yüzü karşısında hayatta kalmaya çalışırken müziğe olan bağlılığı onu ayakta tutar. Gerçek bir hayat hikâyesinden uyarlanmıştır.","tags":["Dram"],"status":"past","rating":0,"userNote":"","imdb":8.5},{"id":100026,"title":"The Truman Show (1998)","type":"Film","genre":"Drama/komedi","duration":"103 dk","desc":"Truman Burbank, küçük ve huzurlu bir kasabada sıradan bir hayat yaşadığına inanır. Ancak çevresinde bazı tuhaflıklar fark etmeye başlar: tekrar eden yüzler, garip tesadüfler. Gerçeği ararken kendi hayatının sandığı gibi olmayabileceğini düşünmeye başlar.","tags":["Dram","Komedi","Bilim Kurgu"],"status":"past","rating":0,"userNote":"","imdb":8.2},{"id":100027,"title":"World War Z (2013)","type":"Film","genre":"Korku/aksiyon","duration":"116 dk","desc":"Dünya genelinde hızla yayılan bir salgın, insanları saldırgan yaratıklara dönüştürür. Eski BM görevlisi Gerry Lane, ailesini korumak karşılığında salgının kaynağını bulma görevini kabul eder. Kıtalar arası bir yolculukla insanlığın geleceğini kurtaracak bir ipucu bulmaya çalışır.","tags":["Korku","Aksiyon","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":7.0},{"id":100028,"title":"Click (2006)","type":"Film","genre":"Komedi/fantastik","duration":"107 dk","desc":"Çok çalışmaktan ailesine vakit ayıramayan mimar Michael, bir gün hayatın akışını kontrol edebilen sihirli bir uzaktan kumanda bulur. Sıkıcı anları atlamaya ve kendi hayatını hızlandırmaya başlar. Ancak bu pratik kısa yolların hayatında beklenmedik sonuçları olur.","tags":["Komedi","Dram","Romantik"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100029,"title":"Groundhog Day (1993)","type":"Film","genre":"Komedi/romantik","duration":"101 dk","desc":"Hava durumu sunucusu Phil, bir kasabaya Groundhog Günü etkinliğini haberleştirmeye gelir. Ertesi sabah aynı günü yeniden yaşadığını fark eder ve bu durum tekrar eder. Phil, kendisini sürekli aynı güne hapseden bu döngüde zamanı nasıl değerlendireceğini ve kim olduğunu keşfetmeye başlar.","tags":["Komedi","Romantik","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":8.0},{"id":100030,"title":"Fury (2014)","type":"Film","genre":"Savaş/aksiyon","duration":"134 dk","desc":"Nisan 1945'te Almanya içlerine ilerleyen müttefik ordusunda görev yapan bir tank ekibi, çok az mühimmatla imkânsız bir göreve gönderilir. Deneyimsiz bir asker de ekibe katılır. Savaşın acımasızlığı ve mürettebatın dayanışması filmin merkezindedir.","tags":["Aksiyon","Dram"],"status":"past","rating":0,"userNote":"","imdb":7.6},{"id":100031,"title":"About Time (2013)","type":"Film","genre":"Romantik/komedi","duration":"123 dk","desc":"Tim, 21. yaş gününde ailesindeki erkeklerin zamanda geriye gidebildiğini öğrenir. Bu yeteneği önce eksiklerini telafi etmek, sonra aşkı bulmak için kullanır. Ancak hayat, değiştirmek istesek de değişmeyen şeylerle doludur ve Tim, asıl önemli olan şeyi fark etmeye başlar.","tags":["Romantik","Komedi","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.8},{"id":100032,"title":"Eternal Sunshine of the Spotless Mind (2004)","type":"Film","genre":"Romantik/bilim kurgu","duration":"108 dk","desc":"Joel, sevgilisi Clementine'in ayrılık sonrası kendisini hafızasından sildirdiğini öğrenir ve o da aynı işlemi yaptırmaya karar verir. Anılar teker teker silinirken Joel, bunların aslında ne kadar değerli olduğunu fark eder. Zihninin içinde bir kaçış mücadelesi başlar.","tags":["Romantik","Bilim Kurgu","Dram"],"status":"past","rating":0,"userNote":"","imdb":8.3},{"id":100033,"title":"Life of Pi (2012)","type":"Film","genre":"Macera/drama","duration":"127 dk","desc":"Hintli genç Pi Patel, ailesiyle birlikte hayvanat bahçelerini taşıyan bir gemiyle yolculuk ederken gemi batar. Pi, bir kurtarma botunda hayatta kalmayı başarır ama botta yalnız değildir: yanında bir Bengal kaplanı vardır. Okyanusun ortasında hayatta kalma mücadelesi başlar.","tags":["Dram"],"status":"past","rating":0,"userNote":"","imdb":7.9},{"id":100034,"title":"The Social Network (2010)","type":"Film","genre":"Drama/biyografi","duration":"120 dk","desc":"Harvard öğrencisi Mark Zuckerberg, kampüs içinde başlayan küçük bir sosyal ağ fikrini hızla büyütür. Facebook'un doğuşu, arkadaşlıklar, ihanetler ve davalarla örülü bir hikâyeye dönüşür. Film, başarının bedelini ve ilişkilerin nasıl değiştiğini anlatır.","tags":["Dram"],"status":"past","rating":0,"userNote":"","imdb":7.8},{"id":100035,"title":"The Wolf of Wall Street (2013)","type":"Film","genre":"Komedi/suç","duration":"180 dk","desc":"Jordan Belfort, küçük bir borsa şirketinde başlayıp kendi şirketini kurarak kısa sürede çok zenginleşir. Lüks, hırs ve kontrolsüz bir yaşam tarzı, onu ve ortaklarını düşünmedikleri yönlere sürükler. Hikâye, Wall Street'in karanlık yüzünü ve aşırılığın bedelini gösterir.","tags":["Komedi","Suç","Dram"],"status":"past","rating":0,"userNote":"","imdb":8.2},{"id":100036,"title":"The Dark Knight (2008)","type":"Film","genre":"Aksiyon/suç","duration":"152 dk","desc":"Batman, polis şefi Gordon ve savcı Harvey Dent'le Gotham'daki organize suçu kırmak için güçlerini birleştirir. Ancak şehre yeni ve öngörülemez bir tehdit gelir: Joker. Joker, şehri kaosa sürüklemek isterken Batman'in ahlaki sınırlarını da test eder.","tags":["Aksiyon","Suç","Gerilim","Dram"],"status":"past","rating":0,"userNote":"","imdb":9.0},{"id":100037,"title":"Joker (2019)","type":"Film","genre":"Suç/drama","duration":"122 dk","desc":"Gotham'da annesine bakan, gündüz palyaço kılığında çalışan Arthur Fleck, toplumdan dışlanmış ve ruhsal sorunlarla mücadele eden bir adamdır. Çevresindeki kötü muamele ve umutsuzluk giderek artarken, yavaş yavaş farklı bir kişiliğe dönüşür. Karakterin ruh hâline odaklanan karanlık bir dramdır.","tags":["Suç","Dram","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":8.4},{"id":100038,"title":"I Am Legend (2007)","type":"Film","genre":"Bilim kurgu/korku","duration":"101 dk","desc":"Bir virüs insanlığın büyük kısmını yok ettikten sonra New York'ta tek başına yaşayan bilim insanı Robert Neville, çare bulmak için çalışır. Gündüzleri şehri araştırır, geceleri ise kendini korumak zorundadır. Yalnızlığı ve umudu arasında dengede kalmaya çalışır.","tags":["Bilim Kurgu","Korku","Aksiyon"],"status":"past","rating":0,"userNote":"","imdb":7.2},{"id":100039,"title":"The Book of Eli (2010)","type":"Film","genre":"Aksiyon/drama","duration":"118 dk","desc":"Yıkımdan sonra çölleşmiş bir dünyada Eli adlı yalnız bir adam, elindeki gizemli bir kitabı batıya taşımak için yürür. Kitabı ele geçirmek isteyen güçlü bir kasaba lideri onun peşine düşer. Eli, inancıyla ve savaş becerisiyle bu yolculuğu sürdürür.","tags":["Aksiyon","Dram","Bilim Kurgu"],"status":"past","rating":0,"userNote":"","imdb":6.8},{"id":100040,"title":"The Godfather (1972)","type":"Film","genre":"Suç/drama","duration":"175 dk","desc":"1945'te New York'ta güçlü mafya ailesinin başındaki Don Vito Corleone'nin en küçük oğlu Michael, aile işlerinden uzak durmak ister. Ancak Don'a yönelik bir saldırı Michael'ı ailenin işlerinin tam ortasına çeker. Güç, sadakat ve aile bağları üzerine unutulmaz bir hikâyedir.","tags":["Suç","Dram"],"status":"past","rating":0,"userNote":"","imdb":9.2},{"id":100041,"title":"Scarface (1983)","type":"Film","genre":"Suç/drama","duration":"170 dk","desc":"Küba'dan Miami'ye göç eden Tony Montana, hırsı ve acımasızlığıyla uyuşturucu ticaretinde hızla yükselir. Güç, para ve lüks peşinde koştukça çevresindeki herkesle ilişkileri değişir. Film, 'Amerikan rüyası'nın karanlık yüzünü gösterir.","tags":["Suç","Dram","Aksiyon"],"status":"past","rating":0,"userNote":"","imdb":8.3},{"id":100042,"title":"The Time Traveler’s Wife (2009)","type":"Film","genre":"Romantik/bilim kurgu","duration":"107 dk","desc":"Henry, kontrolsüz bir biçimde zamanda yolculuk eden bir adamdır. Clare ise ona çocukluğundan beri tanıdığı biridir. İkisinin aşkı, Henry'nin ne zaman nerede olacağının bilinmemesi yüzünden sınanır. Hikâye, aşk ve kader üzerine duygusal bir drama sunar.","tags":["Romantik","Bilim Kurgu","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.1},{"id":100043,"title":"Deja Vu (2006)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"126 dk","desc":"New Orleans'ta bir feribotun havaya uçurulmasının ardından ATF ajanı Doug Carlin soruşturmaya katılır. Devlet, geçmişi dört gün geriye izleyebilen gizli bir teknoloji kullanmaktadır. Carlin, bir kadının ölümünü araştırırken zamanla yarışır.","tags":["Bilim Kurgu","Gerilim","Aksiyon","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.0},{"id":100044,"title":"Mr. Nobody (2009)","type":"Film","genre":"Bilim kurgu/drama","duration":"141 dk","desc":"2092'de ölümlü son insan olan 118 yaşındaki Nemo Nobody, hayatındaki farklı olasılıkları anlatır. Çocukluğunda yaptığı bir seçimin ardından hayatı birçok farklı yola ayrılır. Film, seçimlerin ve ihtimallerin hayatı nasıl şekillendirdiğini sorgular.","tags":["Bilim Kurgu","Dram","Romantik"],"status":"past","rating":0,"userNote":"","imdb":7.8},{"id":100045,"title":"Coherence (2013)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"89 dk","desc":"Bir kuyruklu yıldızın Dünya'ya yaklaştığı gece, sekiz arkadaş akşam yemeği için bir araya gelir. Elektrik kesilince ve garip olaylar başlayınca durumun normal olmadığı anlaşılır. Küçük bir mekânda geçen film, gerçekliğe dair soruları gerilim eşliğinde sorar.","tags":["Bilim Kurgu","Gerilim","Gizem"],"status":"past","rating":0,"userNote":"","imdb":7.2},{"id":100046,"title":"Triangle (2009)","type":"Film","genre":"Gerilim/korku","duration":"99 dk","desc":"Jess, oğluyla ilgili sıkıntılarına rağmen bir grup arkadaşıyla yat gezisine katılır. Ani bir fırtınadan sonra gizemli bir gemiye çıkarlar. Gemi boş görünür ama içeride bir şeyler yolunda değildir. Zaman ve tekrar döngüsü hikâyeyi ilerletir.","tags":["Gerilim","Korku","Gizem","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100047,"title":"Timecrimes (2007)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"92 dk","desc":"Evinin bahçesinde dinlenen Héctor, ormanda çıplak bir kadını fark eder ve onu araştırmaya gider. Bu merakı, onu hiç beklemediği zamansal bir karmaşanın içine sürükler. Küçük bütçeli ama zekice kurgulanmış bir zaman yolculuğu gerilimidir.","tags":["Bilim Kurgu","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.1},{"id":100048,"title":"The Endless (2017)","type":"Film","genre":"Bilim kurgu/korku","duration":"111 dk","desc":"İki kardeş, yıllar önce ayrıldıkları 'cennet' adlı gruba geri dönmeye karar verir. Oradaki hayatın göründüğü gibi olmadığını ve çevrede garip şeylerin yaşandığını fark ederler. Film, korku ve bilim kurgu arasında gizemli bir hikâye anlatır.","tags":["Bilim Kurgu","Korku","Gizem","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.5},{"id":100049,"title":"ARQ (2016)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"88 dk","desc":"Gelecekte, savaş ve enerji krizi altında ezilen bir dünyada Renton ve Hannah, evlerine giren silahlı kişilerle karşılaşır. Aynı olaylar zaman döngüsü içinde tekrarlanır ve her seferinde farklı gelişir. İkili, döngüden çıkış yolunu ararken karşılarındaki tehdidin gerçek sebebini keşfetmeye çalışır.","tags":["Bilim Kurgu","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100050,"title":"The Jacket (2005)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"103 dk","desc":"Körfez Savaşı gazisi Jack Starks, bir suçtan hüküm giyer ve ruh sağlığı hastanesine gönderilir. Orada uygulanan tuhaf bir tedavi yöntemiyle başka bir zamana geçiş yapmaya başlar. Geleceğe giden bu yolculuk, kendi kaderiyle yüzleşmesine neden olur.","tags":["Bilim Kurgu","Gerilim","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.1},{"id":100051,"title":"Frequency (2000)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"118 dk","desc":"Polis memuru John, ölen babasının eski telsizini çalıştırdığında 30 yıl önceki babasıyla konuşabildiğini fark eder. Babasının kaderini değiştirmeye çalışırken zamanla bağlantılı beklenmedik sonuçlarla karşılaşır. Duygusal ve gerilimli bir baba-oğul hikâyesidir.","tags":["Bilim Kurgu","Gerilim","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.3},{"id":100052,"title":"Vanilla Sky (2001)","type":"Film","genre":"Bilim kurgu/romantik","duration":"136 dk","desc":"Zengin ve yakışıklı yayıncı David Aames, hayatın tadını çıkarırken bir kaza yaşar ve her şey değişir. Gerçekle rüya arasındaki çizgi giderek bulanıklaşır. Film, kimlik, aşk ve gerçeklik üzerine karmaşık bir psikolojik hikâye sunar.","tags":["Bilim Kurgu","Romantik","Gerilim","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100053,"title":"The Map of Tiny Perfect Things (2021)","type":"Film","genre":"Romantik/bilim kurgu","duration":"99 dk","desc":"Mark, aynı günü tekrar tekrar yaşamaktan sıkılmış ve her ayrıntısını bilen bir gençtir. Bir gün aynı döngüde sıkışan Margaret'le karşılaşır. İkisi, o günün küçük mükemmel anlarını keşfederken döngüden çıkış yolunu da aramaya başlar.","tags":["Romantik","Bilim Kurgu","Komedi","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.2},{"id":100054,"title":"Palm Springs (2020)","type":"Film","genre":"Komedi/romantik","duration":"90 dk","desc":"Nyles, bir düğüne katılmak için gittiği Palm Springs'te aynı günü tekrar tekrar yaşıyor. Gelinin kız kardeşi Sarah da bir gün bu döngüye girer. İkili, bu tuhaf durumdan çıkmaya çalışırken hayata ve birbirlerine bakışları değişir.","tags":["Komedi","Romantik","Bilim Kurgu","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.4},{"id":100055,"title":"The Menu (2022)","type":"Film","genre":"Gerilim/komedi","duration":"107 dk","desc":"Genç bir çift, ıssız bir adadaki prestijli restoranın özel gecesine katılır. Şef Slowik, konuklar için hazırladığı menüyü sunarken her yemekle birlikte garip bir gerilim yükselir. Film, lüks yemek kültürünün kara komedi ve gerilimle harmanlanmış hâlidir.","tags":["Gerilim","Komedi","Korku"],"status":"past","rating":0,"userNote":"","imdb":7.2},{"id":100056,"title":"Parasite (2019)","type":"Film","genre":"Gerilim/drama","duration":"132 dk","desc":"Yoksul Kim ailesi, bir fırsat sonucu zengin Park ailesinin hayatına yavaş yavaş dâhil olur. Her şey planlı gibi görünürken beklenmedik bir durum ortaya çıkar. Film, sınıf farkları ve toplumsal eşitsizliği mizah, gerilim ve dramla işler.","tags":["Gerilim","Dram","Komedi","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.5},{"id":100057,"title":"Train to Busan (2016)","type":"Film","genre":"Korku/aksiyon","duration":"118 dk","desc":"Seul'dan Busan'a giden hızlı trende bir virüs salgını başlar ve yolcular, hızla yayılan bir tehlikeyle karşı karşıya kalır. Baba Seok-woo, kızını korumaya çalışırken diğer yolcularla birlikte hayatta kalmak için mücadele eder. Hızlı tempolu, duygusal bir korku filmidir.","tags":["Korku","Aksiyon","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":7.6},{"id":100058,"title":"Mirage (2018)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"128 dk","desc":"Yıllar farkıyla aynı evde yaşayan iki insan, bir fırtına gecesi eski bir televizyon aracılığıyla birbirini duymaya başlar. Geçmiş ve şimdiki zaman çakışır ve bir cinayet çözülmeye çalışılır. İspanyol yapımı bir zaman yolculuğu gerilimidir.","tags":["Bilim Kurgu","Gerilim","Gizem","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":7.0},{"id":100059,"title":"Forgotten (2017)","type":"Film","genre":"Gerilim/gizem","duration":"108 dk","desc":"Jin-seok, taşındığı yeni evde ağabeyinin kaçırılıp günler sonra geri dönmesinin ardından, ağabeyinin değiştiğinden şüphelenmeye başlar. Evdeki gizemli olaylar ve ailenin sırları ortaya çıktıkça gerçek anlaşılmaz hâle gelir. Güney Kore yapımı psikolojik bir gerilimdir.","tags":["Gerilim","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":7.3},{"id":100060,"title":"Minority Report (2002)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"145 dk","desc":"2054'te suçlar henüz işlenmeden önce önlenmektedir. Polis memuru John Anderton, bu sistemin içinde çalışırken kendisinin de bir cinayet işleyeceği kehaneti çıkınca kaçak durumuna düşer. Sistemin güvenilirliğini sorgularken kendi masumiyetini kanıtlamaya çalışır.","tags":["Bilim Kurgu","Gerilim","Aksiyon","Suç"],"status":"past","rating":0,"userNote":"","imdb":7.6},{"id":100061,"title":"Eagle Eye (2008)","type":"Film","genre":"Aksiyon/gerilim","duration":"118 dk","desc":"Jerry ve Rachel, tanımadıkları bir kadının telefonuyla aldıkları emirlere uymak zorunda kalır. Olaylar giderek bir komplo olduğunu gösterirken ikili hem polisten hem de gizemli güçten kaçmaya çalışır. Hızlı tempolu bir aksiyon-gerilim filmidir.","tags":["Aksiyon","Gerilim","Bilim Kurgu"],"status":"past","rating":0,"userNote":"","imdb":6.6},{"id":100062,"title":"The Body (2012)","type":"Film","genre":"Gerilim/gizem","duration":"108 dk","desc":"Bir hastanenin morgundan bir kadının cesedi kaybolur. Polis dedektifi, olayın aydınlatılması için kadının kocasını sorgular. Gece boyunca olay çözülmeye çalışılırken sırlar tek tek ortaya çıkar. İspanyol yapımı bir gerilimdir.","tags":["Gerilim","Gizem","Korku","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":7.0},{"id":100063,"title":"The Invisible Guest (2016)","type":"Film","genre":"Gizem/gerilim","duration":"106 dk","desc":"Başarılı iş adamı Adrián, bir otel odasında sevgilisinin ölümüyle suçlanır. Avukatı Virginia'yla geçirdiği tek gecede olayları anlatır ve her ayrıntı sorgulanır. Film, gerçeğin peşinde zekice kurgulanmış bir gizem sunar.","tags":["Gizem","Gerilim","Suç","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":8.0},{"id":100064,"title":"The Guilty (2018)","type":"Film","genre":"Gerilim/suç","duration":"85 dk","desc":"Acil çağrı merkezinde çalışan polis memuru Asger, kaçırıldığını söyleyen bir kadından gelen telefona cevap verir. Sadece ses ve telefon üzerinden olayı çözmeye çalışırken durumun göründüğünden karmaşık olduğunu fark eder. Tek mekânda geçen yoğun bir gerilimdir.","tags":["Gerilim","Suç","Dram"],"status":"past","rating":0,"userNote":"","imdb":7.5},{"id":100065,"title":"Stay (2005)","type":"Film","genre":"Gerilim/gizem","duration":"99 dk","desc":"Psikiyatrist Sam Foster, ölmeye karar verdiğini söyleyen genç bir hastayı kurtarmak için çalışır. Hastayla ilişki kurdukça gerçeklik algısı bozulmaya başlar ve çevresinde garip olaylar yaşanır. Film, zihin ve gerçeklik üzerine kafa karıştırıcı bir psikolojik gerilim sunar.","tags":["Gerilim","Gizem","Dram","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100066,"title":"Enemy (2013)","type":"Film","genre":"Gerilim/gizem","duration":"91 dk","desc":"Sıradan bir üniversite hocası olan Adam, bir filmde kendisiyle birebir benzeyen bir oyuncu görür. Bu adamı bulmaya karar verir ve olaylar beklenmedik şekilde gelişir. Film, kimlik ve benlik üzerine kasvetli ve atmosferik bir gizem anlatır.","tags":["Gerilim","Gizem","Dram","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100067,"title":"The Signal (2014)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"97 dk","desc":"Üç üniversite öğrencisi, onları sürekli rahatsız eden bir hacker'ın izini sürerken çöl ortasındaki ıssız bir bölgeye ulaşır. Orada başlarına gelenlerden sonra, kendilerini gizemli bir tesiste uyanmış bulurlar. Bilim kurgu ve gerilim türünde atmosferik bir yapımdır.","tags":["Bilim Kurgu","Gerilim","Gizem","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.1},{"id":100068,"title":"The Fare (2018)","type":"Film","genre":"Bilim kurgu/gizem","duration":"","desc":"Bir taksi şoförü, gece yarısı gizemli bir yolcuyu alır. Yolculuk ilerledikçe zamanın tuhaf bir şekilde işlediği fark edilir. Düşük bütçeli bu bilim kurgu-gizem filmi, mekânı sınırlı tutarak merak duygusunu ön plana çıkarır.","tags":["Bilim Kurgu","Gizem","Romantik","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100069,"title":"Time Lapse (2014)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"104 dk","desc":"Üç arkadaş, ölen komşularının dairesinde her gün aynı saatte ertesi günün fotoğrafını çeken gizemli bir makine bulur. Gelecekten gelen bilgiyi kendi çıkarları için kullanmaya başlarlar. Ancak fotoğraflar arkadaşlıklarını ve güvenlerini zorlamaya başlar.","tags":["Bilim Kurgu","Gerilim","Gizem","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100070,"title":"The One I Love (2014)","type":"Film","genre":"Romantik/bilim kurgu","duration":"91 dk","desc":"Evlilik terapisine giden Ethan ve Sophie, terapistlerinin önerisiyle bir hafta sonunu izole bir konukevinde geçirir. Orada, ilişkilerini şaşırtıcı şekillerde etkileyen garip bir durumla karşılaşırlar. Film, romantik komedi ile gizemi birleştirir.","tags":["Romantik","Bilim Kurgu","Gizem","Komedi"],"status":"past","rating":0,"userNote":"","imdb":7.1},{"id":100071,"title":"The Infinite Man (2014)","type":"Film","genre":"Bilim kurgu/komedi","duration":"87 dk","desc":"Dean, sevgilisi Lana'yla yıllık dönümlerini kutlamak için bir kasaba oteline gider ama günün bozulduğunu fark eder. Hatalarını düzeltmek için zaman makinesi yapar. Ancak her düzeltme çabası olayları daha da karmaşık hâle getirir. Avustralya yapımı komedi ve bilim kurgu karışımıdır.","tags":["Bilim Kurgu","Komedi","Romantik","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.5},{"id":100072,"title":"Repeaters (2010)","type":"Film","genre":"Gerilim/drama","duration":"","desc":"Rehabilitasyon programına katılan üç genç, bir sabah aynı günü tekrar yaşadıklarını fark eder. Bu döngüyü kendi çıkarları ve eğlenceleri için kullanmaya başlarlar. Ancak zamanla yaptıklarının sonuçları ağırlaşmaya başlar.","tags":["Gerilim","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100073,"title":"Haunter (2013)","type":"Film","genre":"Korku/gizem","duration":"97 dk","desc":"Lisa, ailesiyle aynı günü yaşadığını fark eden 16 yaşında bir kızdır. Evde gizemli şeyler olmaya başlar ve yavaş yavaş durumun gerçek nedenini anlamaya çalışır. Hayalet hikâyelerine farklı bir bakış sunan gerilim ağırlıklı bir filmdir.","tags":["Korku","Gizem","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100074,"title":"The Call (2020)","type":"Film","genre":"Gerilim/korku","duration":"112 dk","desc":"2019'da yaşayan Seo-yeon, eski bir ev telefonuyla 1999'da yaşayan Young-sook'la konuşmaya başlar. İki kadın birbirinin hayatını etkileyebileceklerini fark eder. Ancak yaptıkları değişikliklerin sonuçları beklenmedik ve tehlikelidir. Güney Kore yapımı gerilimdir.","tags":["Gerilim","Korku","Gizem","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.9},{"id":100075,"title":"The Mandela Effect (2019)","type":"Film","genre":"Bilim kurgu/gizem","duration":"","desc":"Kızının ölümünden sonra yas tutan bir adam, çevresinde bazı şeylerin eskisi gibi olmadığını fark eder. Toplu yanlış hatırlamaları tanımlayan 'Mandela Etkisi' kavramından yola çıkarak gerçeklik ve hafıza üzerine bir gizem anlatılır.","tags":["Bilim Kurgu","Gizem","Gerilim","Dram"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100076,"title":"The Nines (2007)","type":"Film","genre":"Gizem/bilim kurgu","duration":"100 dk","desc":"Üç ayrı bölümden oluşan film, bir televizyon yıldızının, bir yapımcının ve bir oyun yazarının hikâyesini bir araya getirir. Her bölüm farklı bir hayat anlatırken bu hikâyelerin birbiriyle bağlantısı yavaş yavaş ortaya çıkar. Gerçeklik ve yaratıcılık üzerine denemeci bir yapımdır.","tags":["Gizem","Bilim Kurgu","Gerilim","Ters Köşe"],"status":"past","rating":0,"userNote":"","imdb":6.4},{"id":100077,"title":"The Man from Earth (2007)","type":"Film","genre":"Bilim kurgu/drama","duration":"87 dk","desc":"Üniversitedeki görevinden ayrılan profesör John Oldman, veda toplantısında meslektaşlarına şaşırtıcı bir sır açıklar: binlerce yıldır yaşıyormuş. Arkadaşları önce ona inanmaz, ama konuştukça mantıklı sorularla sınamaya başlar. Tek mekânda geçen diyalog odaklı bir bilim kurgu klasiğidir.","tags":["Bilim Kurgu","Dram"],"status":"past","rating":0,"userNote":"","imdb":7.8},{"id":100078,"title":"In the Shadow of the Moon (2019)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"115 dk","desc":"1988'de Philadelphia'da başlayan garip cinayetler, polis memuru Locke'u yıllarca süren bir araştırmaya sürükler. Her dokuz yılda bir tekrarlanan olaylar, olayın sıradan olmadığını gösterir. Film, zaman boyunca uzanan bir polisiye gerilim sunar.","tags":["Bilim Kurgu","Gerilim","Suç","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.5},{"id":100079,"title":"Time Trap (2017)","type":"Film","genre":"Bilim kurgu/macera","duration":"","desc":"Bir üniversite profesörü, mağaralarda kaybolur. Öğrencileri onu aramak için mağaraya girer ve içeride zamanın başka işlediğini fark eder. Küçük bir ekibin dışarı çıkmak için verdiği mücadele macera ve bilim kurguyu birleştirir.","tags":["Bilim Kurgu","Gizem","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100080,"title":"Project Almanac (2015)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"106 dk","desc":"Lise öğrencisi David, babasının eski eşyaları arasında bir zaman makinesinin planlarını bulur. Arkadaşlarıyla birlikte makineyi yapar ve önce küçük, kişisel çıkarlar için kullanırlar. Ancak değişikliklerin sonuçları kontrolden çıkmaya başlar. Bulunmuş görüntü tarzında çekilmiş bir bilim kurgu filmidir.","tags":["Bilim Kurgu","Gerilim","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":6.2},{"id":100081,"title":"Naked (2017)","type":"Film","genre":"Komedi/romantik","duration":"","desc":"Rob, düğününün sabahı bir asansörde sıkışıp kalır ve aynı sabaha tekrar tekrar uyanır. Her tekrarda farklı yollar dener ve durumdan çıkış yolunu arar. Zaman döngüsü fikrini komedi ve romantizmle harmanlayan bir yapımdır.","tags":["Komedi","Romantik","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100082,"title":"Premature (2014)","type":"Film","genre":"Romantik/drama","duration":"","desc":"Lise öğrencisi Rob, aynı günü tekrar tekrar yaşadığını fark eder. Bu döngüde kendi hayatına ve çevresindeki insanlara farklı bakmaya başlar. Zaman döngüsü fikrini gençlik temalarıyla işleyen bir filmdir.","tags":["Romantik","Dram","Zaman Döngüsü"],"status":"past","rating":0,"userNote":"","imdb":0},{"id":100083,"title":"Joker: Folie à Deux (2024)","type":"Film","genre":"Suç/drama","duration":"138 dk","desc":"Arkham Hastanesi'nde bulunan Arthur Fleck, burada Lee Quinzel adında biriyle tanışır ve aralarında tuhaf bir bağ kurulur. Yargılanmaya hazırlanan Arthur, kendi kimliği ve yaptıklarıyla yüzleşirken aşk ve delilik arasında gidip gelir. Müzikal öğeler içeren karanlık bir dramdır.","tags":["Dram","Suç","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":5.2},{"id":100084,"title":"The Guilty (2021)","type":"Film","genre":"Gerilim/suç","duration":"85 dk","desc":"Acil çağrı merkezinde çalışan polis memuru Asger, kaçırıldığını söyleyen bir kadından gelen telefona cevap verir. Sadece ses ve telefon üzerinden olayı çözmeye çalışırken durumun göründüğünden karmaşık olduğunu fark eder. Tek mekânda geçen yoğun bir gerilimdir.","tags":["Gerilim","Suç","Dram"],"status":"past","rating":0,"userNote":"","imdb":7.5},{"id":100085,"title":"The Gray Man (2022)","type":"Film","genre":"Aksiyon/gerilim","duration":"122 dk","desc":"CIA'nın gizli programında çalışan Court Gentry, bir görevde yanlış bir sırrı öğrenir. Bunun üzerine eski ajan Lloyd Hansen tarafından kıtalar boyunca kovalanır. Film, hızlı tempolu çatışma ve kovalamaca sahneleriyle ilerleyen bir casusluk aksiyonudur.","tags":["Aksiyon","Gerilim"],"status":"past","rating":0,"userNote":"","imdb":6.5},{"id":100086,"title":"Limitless (2011)","type":"Film","genre":"Bilim kurgu/gerilim","duration":"105 dk","desc":"Eddie Morra, yazamayan ve başarısız bir yazardır. Bir gün ona NZT adlı bir hap verilir ve zihninin sınırları aniden genişler. Kısa sürede başarı ve para kazanmaya başlar ama bunun ciddi bir bedeli olduğunu fark etmeye başlar. Zekâ ve ihtiras üzerine bir gerilimdir.","tags":["Bilim Kurgu","Gerilim","Aksiyon","Suç"],"status":"past","rating":0,"userNote":"","imdb":7.4}];
 
@@ -830,82 +795,151 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let quickRateMovieId = null;
     let categoriesExpanded = true;
 
+    // --- ORTAK YARDIMCILAR ---
+    const STATUSES = ['to_watch', 'watched', 'dropped', 'past'];
+    const TYPES = ['Film', 'Dizi', 'Belgesel'];
+    const MODALS = ['detail-modal', 'quick-rate-modal', 'add-modal', 'stats-modal'];
+    const DEFAULTS = INITIAL_MOVIES.concat(PAST_MOVIES);
+    const DEFAULT_BY_ID = new Map(DEFAULTS.map(m => [m.id, m]));
+    const DEFAULT_IDS = new Set(DEFAULT_BY_ID.keys());
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const defaultStatus = id => (DEFAULT_BY_ID.get(id) || {}).status || 'to_watch';
+
+    // Türkçe karakterlere duyarsız arama: "icadi", "İcadı", "INCEPTION" hepsi eşleşir
+    const fold = s => String(s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    const isTouched = m => !!((m.status && m.status !== defaultStatus(m.id)) || m.rating || m.userNote || m.droppedTime || m.favorite);
+
+    // Dışarıdan gelen (yedek, aktarım kodu, bulut) veriyi güvenli hale getirir
+    const str = (v, max) => (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max) : '';
+    const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+    function cleanUser(u) {
+      const out = { id: Number(u.id), rating: num(u.rating, 1, 10), userNote: str(u.userNote, 5000), droppedTime: str(u.droppedTime, 200), favorite: !!u.favorite };
+      if (STATUSES.includes(u.status)) out.status = u.status;
+      const ts = num(u.ts, 1, Number.MAX_SAFE_INTEGER);
+      if (ts) out.ts = ts;
+      return out;
+    }
+    function cleanRecord(r) {
+      if (!r || typeof r !== 'object' || typeof r.title !== 'string' || !r.title.trim()) return null;
+      if (!Number.isSafeInteger(Number(r.id)) || Number(r.id) <= 0) return null;
+      return Object.assign(cleanUser(r), {
+        status: STATUSES.includes(r.status) ? r.status : 'to_watch',
+        title: str(r.title, 300),
+        type: TYPES.includes(r.type) ? r.type : 'Film',
+        duration: str(r.duration, 60),
+        imdb: num(r.imdb, 0.1, 10),
+        genre: str(r.genre, 300),
+        tags: Array.isArray(r.tags) ? r.tags.filter(t => typeof t === 'string').slice(0, 20).map(t => t.slice(0, 60)) : [],
+        desc: str(r.desc, 5000)
+      });
+    }
+    const isDeleted = (m, tombs) => { const t = tombs.get(movieKey(m)); return !!t && t >= (m.ts || 0); };
+    const tombMap = () => new Map(getTombs().map(t => [t.k, t.ts]));
+    const newId = () => Math.max(Date.now(), movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1);
+
+    function matchesView(m, tab) {
+      if (tab === 'favorites') { if (!m.favorite) return false; }
+      else if (m.status !== tab) return false;
+      if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
+      if (currentTagFilter !== 'all') {
+        const matchTag = m.tags && m.tags.includes(currentTagFilter);
+        const matchGenre = fold(m.genre).includes(fold(currentTagFilter));
+        if (!matchTag && !matchGenre) return false;
+      }
+      const q = fold(searchQuery).trim();
+      if (q && !fold(m.title).includes(q) && !fold(m.genre).includes(q) && !fold(m.desc).includes(q)) return false;
+      return true;
+    }
+
+    // --- PENCERELER ---
+    function showModal(id) {
+      const el = document.getElementById(id);
+      clearTimeout(el._hideTimer);
+      el.classList.remove('hidden', 'closing');
+      updateBodyScrollLock();
+    }
+    function hideModal(id) {
+      const el = document.getElementById(id);
+      if (el.classList.contains('hidden') || el.classList.contains('closing')) return;
+      el.classList.add('closing');
+      el._hideTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('closing');
+        const sheet = el.firstElementChild;
+        sheet.style.transform = sheet.style.transition = '';
+        updateBodyScrollLock();
+      }, 230);
+    }
+
     // --- INITIALIZATION ---
     function initApp() {
       loadData();
-      renderApp();
+      renderApp(true);
       updateBadgeCounts();
       renderSyncSettings();
+      FX.init();
       syncNow();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
       window.addEventListener('online', () => syncNow());
     }
 
     function loadData() {
-      // Smart migration: Load user interactions (watched status, rating, notes, favorites)
-      movies = JSON.parse(JSON.stringify(INITIAL_MOVIES));
       const oldKeys = ['sinelistem_data_v5', 'sinelistem_data_v4', 'sinelistem_data_v3', 'sinelistem_data_v2', 'sinelistem_data'];
-      let stored = null;
+      let userList = null;
       for (const k of oldKeys) {
         const val = localStorage.getItem(k);
-        if (val) {
-          stored = val;
-          break;
-        }
-      }
-
-      const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
-
-      if (stored) {
+        if (!val) continue;
         try {
-          const userList = JSON.parse(stored);
-          const userMap = new Map();
-          const userIds = new Set(userList.map(m => m.id));
-          userList.forEach(m => userMap.set(m.id, m));
-          
-          // Kullanıcı silmişse (tombstone varsa veya son kaydedilen userList'te yoksa)
-          movies = movies.filter(m => {
-            if (tombs.has(movieKey(m))) return false;
-            if (!userIds.has(m.id) && userMap.size > 0) return false;
-            return true;
-          });
-
-          movies.forEach(m => {
-            if (userMap.has(m.id)) {
-              const u = userMap.get(m.id);
-              m.status = u.status || m.status;
-              m.rating = u.rating || m.rating;
-              m.droppedTime = u.droppedTime || m.droppedTime;
-              m.userNote = u.userNote || m.userNote;
-              if (u.favorite !== undefined) {
-                m.favorite = u.favorite;
-              }
-              if (u.ts) m.ts = u.ts;
-            }
-          });
-
-          // Preserve any user-created custom entries
-          userList.forEach(u => {
-            if (!tombs.has(movieKey(u)) && !movies.some(m => m.id === u.id)) {
-              movies.push(u);
-            }
-          });
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) { userList = parsed; break; }
         } catch (e) {
-          console.error("Storage migration error", e);
+          // Bozuk veriyi kaybetmemek için bir kopyasını sakla
+          localStorage.setItem(k + '_bozuk_kopya', val);
         }
-      } else {
-        // stored yoksa bile mezarlıktaki silinmişleri temizle
-        movies = movies.filter(m => !tombs.has(movieKey(m)));
       }
+      const tombs = tombMap();
+      const userMap = new Map((userList || []).filter(Boolean).map(m => [m.id, m]));
+      const hadPast = (userList || []).some(m => m && m.status === 'past') || !!localStorage.getItem('sinelistem_past_added');
+      movies = [];
+      DEFAULTS.forEach(base => {
+        const m = clone(base);
+        const u = userMap.get(m.id);
+        // Daha önce kayıt varsa ve bu yapım içinde yoksa, kullanıcı silmiştir.
+        // (Geçmiş listesi yeni eklendiği için ilk seferde bu kurala girmez.)
+        if (!u && userMap.size > 0 && (m.status !== 'past' || hadPast)) return;
+        if (u) {
+          const c = cleanUser(u);
+          m.status = c.status || m.status;
+          m.rating = c.rating || m.rating;
+          m.userNote = c.userNote || m.userNote;
+          m.droppedTime = c.droppedTime || m.droppedTime;
+          m.favorite = c.favorite;
+          if (c.ts) m.ts = c.ts;
+        }
+        if (!isDeleted(m, tombs)) movies.push(m);
+      });
+      // Kullanıcının kendi eklediği yapımlar
+      (userList || []).forEach(u => {
+        if (!u || DEFAULT_IDS.has(u.id)) return;
+        const c = cleanRecord(u);
+        if (c && !isDeleted(c, tombs)) movies.push(c);
+      });
       initSigs();
       saveData();
+      localStorage.setItem('sinelistem_past_added', '1');
     }
 
     function saveData() {
       trackChanges();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
-      updateBadgeCounts();
+      persist();
       schedulePush();
+    }
+
+    function persist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(movies)); }
+      catch (e) { showToast('⚠️ Cihaz hafızasına kaydedilemedi'); }
+      updateBadgeCounts();
     }
 
     // --- SECURITY: HTML ESCAPING ---
@@ -920,7 +954,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function updateBodyScrollLock() {
-      const anyOpen = ['detail-modal', 'quick-rate-modal', 'add-modal', 'stats-modal'].some(id => {
+      const anyOpen = MODALS.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
       });
@@ -946,8 +980,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!item) return;
       item.favorite = !item.favorite;
       saveData();
+      FX.favorite(id, item.favorite);
       renderApp();
-      updateBadgeCounts();
       showToast(item.favorite ? `"${item.title}" favorilere eklendi ⭐` : `"${item.title}" favorilerden çıkarıldı`);
       
       // Update modal icon if open
@@ -975,41 +1009,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     // --- RENDERING ---
-    function renderApp() {
+    function renderApp(animate) {
       const listContainer = document.getElementById('movie-list');
       const emptyState = document.getElementById('empty-state');
       const statusText = document.getElementById('list-status-text');
 
       // 1. Filter
-      let filtered = movies.filter(m => {
-        // Tab filter: 'favorites' shows all favorited movies regardless of watch status!
-        if (currentStatusTab === 'favorites') {
-          if (!m.favorite) return false;
-        } else {
-          if (m.status !== currentStatusTab) return false;
-        }
-
-        // Format filter
-        if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
-
-        // Tag filter
-        if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLowerCase().includes(currentTagFilter.toLowerCase());
-          if (!matchTag && !matchGenre) return false;
-        }
-
-        // Search query
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase().trim();
-          const titleMatch = m.title.toLowerCase().includes(q);
-          const genreMatch = m.genre && m.genre.toLowerCase().includes(q);
-          const descMatch = m.desc && m.desc.toLowerCase().includes(q);
-          if (!titleMatch && !genreMatch && !descMatch) return false;
-        }
-
-        return true;
-      });
+      let filtered = movies.filter(m => matchesView(m, currentStatusTab));
 
       // 2. Sort (IMDb Desc, IMDb Asc, etc.)
       filtered.sort((a, b) => {
@@ -1028,6 +1034,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (filtered.length === 0) {
         listContainer.innerHTML = '';
         emptyState.classList.remove('hidden');
+        FX.rendered(animate);
         return;
       }
 
@@ -1040,8 +1047,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         const isWatched = item.status === 'watched';
         const isDropped = item.status === 'dropped';
         const isFav = !!item.favorite;
-        const enterDelay = cardIdx < 16 ? `style="animation-delay: ${cardIdx * 22}ms"` : '';
-        const enterClass = cardIdx < 24 ? 'movie-card-enter' : '';
+        const enterDelay = animate && cardIdx < 16 ? `style="animation-delay: ${cardIdx * 45}ms"` : '';
+        const enterClass = animate && cardIdx < 16 ? 'movie-card-enter' : '';
         cardIdx++;
         
         // Tags badges
@@ -1075,6 +1082,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
               </button>
             </div>
           `;
+        } else if (item.status === 'past') {
+          actionBtn = `
+            <div class="flex flex-col items-end gap-1">
+              <button onclick="event.stopPropagation(); moveToStatus(${Number(item.id)}, 'to_watch')" title="İzleneceklere Al" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 hover:text-white active:scale-95 transition">Listeye Al</button>
+              <button onclick="event.stopPropagation(); triggerQuickRate(${Number(item.id)})" title="İzlendi Yap" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/40 active:scale-95 transition">İzlendi</button>
+            </div>
+          `;
         } else if (item.status === 'dropped') {
           actionBtn = `
             <div class="flex flex-col items-end gap-1.5">
@@ -1104,7 +1118,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
         // Favorite Star Button on Card
         let favBtnHtml = `
-          <button onclick="event.stopPropagation(); toggleFavorite(${Number(item.id)})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
+          <button data-favid="${Number(item.id)}" onclick="event.stopPropagation(); toggleFavorite(${Number(item.id)})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
             <svg class="w-5 h-5 ${isFav ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)] star-pop' : 'text-slate-500 hover:text-amber-400 fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
             </svg>
@@ -1112,7 +1126,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         `;
 
         html += `
-          <div onclick="openDetailModal(${Number(item.id)})" ${enterDelay} class="group movie-card ${enterClass} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
+          <div data-card="${Number(item.id)}" onclick="openDetailModal(${Number(item.id)})" ${enterDelay} class="group movie-card ${enterClass} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
             <div class="flex items-start justify-between gap-3">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 text-xs text-slate-400 font-semibold mb-1.5 flex-wrap">
@@ -1148,6 +1162,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
 
       listContainer.innerHTML = html;
+      FX.rendered(animate);
     }
 
     // --- CATEGORY GRID TOGGLE ---
@@ -1170,6 +1185,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- TAB SWITCHING ---
     function setStatusTab(tab) {
+      const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
+      const direction = Math.sign(order.indexOf(tab) - order.indexOf(currentStatusTab));
       currentStatusTab = tab;
       
       // Update Tab Styles
@@ -1188,7 +1205,10 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         }
       });
 
-      renderApp();
+      window.scrollTo({ top: 0 });
+      updateBadgeCounts();
+      renderApp(true);
+      FX.tab(tab, direction);
     }
 
     // --- FILTERS & SEARCH ---
@@ -1201,7 +1221,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           btn.className = "format-btn px-3 py-1 rounded-xl text-xs font-bold transition active:scale-95 bg-slate-800/80 text-slate-300 hover:text-white border border-slate-700/60 whitespace-nowrap";
         }
       });
-      renderApp();
+      renderApp(true);
     }
 
     function setTagFilter(tag) {
@@ -1213,7 +1233,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           btn.className = "tag-btn h-8 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-slate-800/90 text-slate-200 border border-slate-700/70 hover:text-white transition active:scale-95 shadow-sm";
         }
       });
-      renderApp();
+      renderApp(true);
     }
 
     function handleSearch(val) {
@@ -1224,7 +1244,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       } else {
         clearBtn.classList.add('hidden');
       }
-      renderApp();
+      renderApp(true);
     }
 
     function clearSearch() {
@@ -1232,53 +1252,32 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       input.value = '';
       searchQuery = '';
       document.getElementById('search-clear-btn').classList.add('hidden');
-      renderApp();
+      renderApp(true);
     }
 
     function handleSortChange(sortVal) {
       currentSort = sortVal;
-      renderApp();
+      renderApp(true);
     }
 
     // --- DETAIL MODAL ---
+    let draftStatus = null;
+    let draftRating = 0;
+
     function pickRandomMovie() {
       const targetTab = currentStatusTab === 'watched' ? 'to_watch' : currentStatusTab;
-      let pool = movies.filter(m => {
-        if (targetTab === 'favorites') {
-          if (!m.favorite) return false;
-        } else {
-          if (m.status !== targetTab) return false;
-        }
-        if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
-        if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLowerCase().includes(currentTagFilter.toLowerCase());
-          if (!matchTag && !matchGenre) return false;
-        }
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase().trim();
-          const titleMatch = m.title.toLowerCase().includes(q);
-          const genreMatch = m.genre && m.genre.toLowerCase().includes(q);
-          const descMatch = m.desc && m.desc.toLowerCase().includes(q);
-          if (!titleMatch && !genreMatch && !descMatch) return false;
-        }
-        return true;
-      });
-
-      if (pool.length === 0) {
-        pool = movies.filter(m => m.status === 'to_watch');
-      }
-      if (pool.length === 0) {
-        pool = movies;
-      }
+      let pool = movies.filter(m => matchesView(m, targetTab));
+      if (pool.length === 0) pool = movies.filter(m => m.status === 'to_watch');
+      if (pool.length === 0) pool = movies;
       if (pool.length === 0) {
         showToast('Listede önerilecek yapım bulunamadı');
         return;
       }
-
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      openDetailModal(pick.id);
-      showToast('🎲 Önerim: ' + pick.title);
+      FX.dice(pool, pick, () => {
+        openDetailModal(pick.id);
+        showToast('🎲 Önerim: ' + pick.title);
+      });
     }
 
     function openDetailModal(id) {
@@ -1316,10 +1315,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
 
       // Status buttons highlight
-      updateModalStatusButtons(item.status);
+      draftStatus = item.status;
+      draftRating = item.rating || 0;
+      updateModalStatusButtons(draftStatus);
 
       // Star rating container
-      renderModalStarRating(item.rating || 0);
+      renderModalStarRating(draftRating, true);
 
       // Show/Hide Dropped Time
       const dropWrapper = document.getElementById('modal-dropped-wrapper');
@@ -1329,45 +1330,30 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         dropWrapper.classList.add('hidden');
       }
 
-      document.getElementById('detail-modal').classList.remove('hidden');
-      updateBodyScrollLock();
+      showModal('detail-modal');
     }
 
     function updateModalStatusButtons(status) {
-      const btnToWatch = document.getElementById('btn-status-to-watch');
-      const btnWatched = document.getElementById('btn-status-watched');
-      const btnDropped = document.getElementById('btn-status-dropped');
-
-      btnToWatch.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-slate-950 text-slate-400 border-slate-800";
-      btnWatched.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-slate-950 text-slate-400 border-slate-800";
-      btnDropped.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-slate-950 text-slate-400 border-slate-800";
-
-      if (status === 'to_watch') {
-        btnToWatch.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-sm";
-      } else if (status === 'watched') {
-        btnWatched.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-sm";
-      } else if (status === 'dropped') {
-        btnDropped.className = "py-2.5 px-2 rounded-xl text-xs font-bold border flex flex-col items-center gap-1 transition bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm";
-      }
+      const base = 'py-2.5 px-1 rounded-xl text-[11px] font-bold border flex flex-col items-center gap-1 transition active:scale-95 ';
+      const styles = {
+        to_watch: ['btn-status-to-watch', 'bg-rose-500/20 text-rose-300 border-rose-500/50 shadow-sm'],
+        watched: ['btn-status-watched', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-sm'],
+        dropped: ['btn-status-dropped', 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm'],
+        past: ['btn-status-past', 'bg-violet-500/20 text-violet-300 border-violet-500/50 shadow-sm']
+      };
+      Object.keys(styles).forEach(k => {
+        document.getElementById(styles[k][0]).className = base + (k === status ? styles[k][1] + ' fx-selected' : 'bg-slate-950 text-slate-400 border-slate-800');
+      });
     }
 
     function setModalStatus(newStatus) {
       if (!selectedMovieId) return;
-      const item = movies.find(m => m.id === selectedMovieId);
-      if (!item) return;
-
-      item.status = newStatus;
+      draftStatus = newStatus;
       updateModalStatusButtons(newStatus);
-
-      const dropWrapper = document.getElementById('modal-dropped-wrapper');
-      if (newStatus === 'dropped') {
-        dropWrapper.classList.remove('hidden');
-      } else {
-        dropWrapper.classList.add('hidden');
-      }
+      document.getElementById('modal-dropped-wrapper').classList.toggle('hidden', newStatus !== 'dropped');
     }
 
-    function renderModalStarRating(currentRating) {
+    function renderModalStarRating(currentRating, cascade) {
       const container = document.getElementById('star-rating-container');
       const display = document.getElementById('rating-display');
       container.innerHTML = '';
@@ -1376,21 +1362,18 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
       for (let i = 1; i <= 10; i++) {
         const star = document.createElement('button');
+        star.style.setProperty('--i', i);
         star.type = 'button';
-        star.className = `p-1 rounded-lg transition active:scale-75 ${i <= currentRating ? 'text-amber-400 font-black' : 'text-slate-600'}`;
+        star.className = `p-1 rounded-lg transition active:scale-75 ${cascade ? 'fx-star-in' : (i <= currentRating ? 'fx-star-lit' : '')} ${i <= currentRating ? 'text-amber-400 font-black' : 'text-slate-600'}`;
         star.innerHTML = `
           <svg class="w-5 h-5 ${i <= currentRating ? 'fill-amber-400' : 'fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
           </svg>
         `;
         star.onclick = () => {
-          if (!selectedMovieId) return;
-          const item = movies.find(m => m.id === selectedMovieId);
-          if (!item) return;
-
-          // Toggle rating if clicking same star
-          item.rating = (item.rating === i) ? 0 : i;
-          renderModalStarRating(item.rating);
+          // Aynı yıldıza tekrar basılırsa puan kalkar. Kaydet'e basılana kadar kalıcı olmaz.
+          draftRating = (draftRating === i) ? 0 : i;
+          renderModalStarRating(draftRating);
         };
         container.appendChild(star);
       }
@@ -1401,20 +1384,36 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const item = movies.find(m => m.id === selectedMovieId);
       if (!item) return;
 
+      const becameWatched = draftStatus === 'watched' && item.status !== 'watched';
+      item.status = draftStatus;
+      item.rating = draftRating;
       item.userNote = document.getElementById('modal-notes').value.trim();
       item.droppedTime = document.getElementById('modal-dropped-time').value.trim();
 
       saveData();
       renderApp();
       closeDetailModalDirect();
+      if (becameWatched) FX.celebrate();
+      else showToast('✓ Kaydedildi');
     }
 
     function moveToStatus(id, newStatus) {
       const item = movies.find(m => m.id === id);
-      if (!item) return;
+      if (!item || item.status === newStatus) return;
       item.status = newStatus;
       saveData();
-      renderApp();
+      FX.cardOut(id, () => renderApp());
+    }
+
+    function markWatched(id, rating) {
+      const item = movies.find(m => m.id === id);
+      if (!item) return;
+      item.status = 'watched';
+      if (rating) item.rating = rating;
+      saveData();
+      closeQuickRateModal();
+      FX.celebrate();
+      FX.cardOut(id, () => renderApp());
     }
 
     function triggerQuickRate(id) {
@@ -1428,31 +1427,18 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
       for (let r = 1; r <= 10; r++) {
         const btn = document.createElement('button');
-        btn.className = "py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-slate-200 hover:text-amber-300 font-extrabold text-xs active:scale-95 transition flex items-center justify-center gap-1";
+        btn.className = "fx-star-in py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 text-slate-200 hover:text-amber-300 font-extrabold text-xs active:scale-95 transition flex items-center justify-center gap-1";
+        btn.style.setProperty('--i', r);
         btn.innerHTML = `<span>⭐</span><span>${r}</span>`;
-        btn.onclick = () => {
-          item.status = 'watched';
-          item.rating = r;
-          saveData();
-          renderApp();
-          closeQuickRateModal();
-        };
+        btn.onclick = () => markWatched(id, r);
         container.appendChild(btn);
       }
 
-      document.getElementById('quick-rate-modal').classList.remove('hidden');
-      updateBodyScrollLock();
+      showModal('quick-rate-modal');
     }
 
     function skipQuickRate() {
-      if (!quickRateMovieId) return;
-      const item = movies.find(m => m.id === quickRateMovieId);
-      if (item) {
-        item.status = 'watched';
-        saveData();
-        renderApp();
-      }
-      closeQuickRateModalDirect();
+      if (quickRateMovieId) markWatched(quickRateMovieId, null);
     }
 
     function deleteMovieFromModal() {
@@ -1462,36 +1448,31 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
       if (confirm(`"${item.title}" yapımını listenden tamamen silmek istediğine emin misin?`)) {
         addTombstone(item);
-        movies = movies.filter(m => m.id !== selectedMovieId);
+        movies = movies.filter(m => m.id !== item.id);
         saveData();
-        renderApp();
         closeDetailModalDirect();
+        showToast('🗑️ Silindi');
+        FX.cardOut(item.id, () => renderApp());
       }
     }
 
     function closeDetailModal(event) {
       if (event) event.stopPropagation();
-      document.getElementById('detail-modal').classList.add('hidden');
-      selectedMovieId = null;
-      updateBodyScrollLock();
+      closeDetailModalDirect();
     }
 
     function closeDetailModalDirect() {
-      document.getElementById('detail-modal').classList.add('hidden');
       selectedMovieId = null;
-      updateBodyScrollLock();
+      hideModal('detail-modal');
     }
 
     function closeQuickRateModal() {
-      document.getElementById('quick-rate-modal').classList.add('hidden');
       quickRateMovieId = null;
-      updateBodyScrollLock();
+      hideModal('quick-rate-modal');
     }
 
     function closeQuickRateModalDirect() {
-      document.getElementById('quick-rate-modal').classList.add('hidden');
-      quickRateMovieId = null;
-      updateBodyScrollLock();
+      closeQuickRateModal();
     }
 
     // --- ADD NEW MOVIE MODAL ---
@@ -1501,19 +1482,16 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       document.getElementById('new-imdb').value = '';
       document.getElementById('new-genre').value = '';
       document.getElementById('new-desc').value = '';
-      document.getElementById('add-modal').classList.remove('hidden');
-      updateBodyScrollLock();
+      showModal('add-modal');
     }
 
     function closeAddModal(event) {
       if (event) event.stopPropagation();
-      document.getElementById('add-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      hideModal('add-modal');
     }
 
     function closeAddModalDirect() {
-      document.getElementById('add-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      hideModal('add-modal');
     }
 
     function submitNewMovie() {
@@ -1532,9 +1510,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const tags = genre.split(',').map(s => s.trim()).filter(Boolean);
       if (type === 'Belgesel' && !tags.includes('Belgesel')) tags.push('Belgesel');
 
-      const maxId = movies.reduce((max, m) => m.id > max ? m.id : max, 0);
       const newMovie = {
-        id: maxId + 1,
+        id: newId(),
         title: title,
         type: type,
         duration: duration,
@@ -1549,15 +1526,25 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         favorite: false
       };
 
-      movies.unshift(newMovie); // Add to top
+      // Daha önce silinen bir yapım yeniden ekleniyorsa silme kaydını kaldır
+      const key = movieKey(newMovie);
+      const old = tombMap().get(key) || 0;
+      setTombs(getTombs().filter(t => t.k !== key));
+      newMovie.ts = Math.max(Date.now(), old + 1);
+
+      const clean = cleanRecord(newMovie);
+      movies.unshift(clean); // Add to top
+      lastSig.set(clean.id, movieSig(clean));
       saveData();
-      renderApp();
+      renderApp(true);
       closeAddModalDirect();
+      showToast('➕ "' + clean.title + '" eklendi');
+      FX.burst();
     }
 
     // --- STATS & DATA MANAGEMENT MODAL ---
     function openStatsModal() {
-      const total = movies.length;
+      const total = movies.filter(m => m.status !== 'past').length;
       const watched = movies.filter(m => m.status === 'watched').length;
       const dropped = movies.filter(m => m.status === 'dropped').length;
       const ratedMovies = movies.filter(m => m.status === 'watched' && m.rating > 0);
@@ -1565,23 +1552,20 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         ? (ratedMovies.reduce((acc, m) => acc + m.rating, 0) / ratedMovies.length).toFixed(1)
         : '-';
 
-      document.getElementById('stat-total').textContent = total;
-      document.getElementById('stat-watched').textContent = watched;
+      FX.countUp('stat-total', total);
+      FX.countUp('stat-watched', watched);
       document.getElementById('stat-avg-rating').textContent = avg !== '-' ? `${avg} ⭐` : '-';
 
-      document.getElementById('stats-modal').classList.remove('hidden');
-      updateBodyScrollLock();
+      showModal('stats-modal');
     }
 
     function closeStatsModal(event) {
       if (event) event.stopPropagation();
-      document.getElementById('stats-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      hideModal('stats-modal');
     }
 
     function closeStatsModalDirect() {
-      document.getElementById('stats-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      hideModal('stats-modal');
     }
 
     function exportData() {
@@ -1597,36 +1581,54 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
+    // Listeyi tamamen verilen hale getirir; eşitleme açıkken de bu hal kazanır
+    function replaceAll(next) {
+      const now = Date.now();
+      const keys = new Set(next.map(movieKey));
+      const ids = new Set(next.map(m => m.id));
+      const tombs = tombMap();
+      movies.forEach(m => { if (!keys.has(movieKey(m))) tombs.set(movieKey(m), now); });
+      DEFAULTS.forEach(m => { if (!ids.has(m.id) && !keys.has(movieKey(m))) tombs.set(movieKey(m), now); });
+      keys.forEach(k => tombs.delete(k));
+      setTombs(Array.from(tombs, ([k, ts]) => ({ k, ts })));
+      movies = next.map(m => Object.assign(m, { ts: now + 1 }));
+      initSigs();
+      saveData();
+      renderApp(true);
+    }
+
     function importData(event) {
-      const file = event.target.files[0];
+      const input = event.target;
+      const file = input.files[0];
       if (!file) return;
 
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (Array.isArray(parsed) && parsed.every(x => x && typeof x === 'object' && typeof x.title === 'string')) {
-            movies = parsed;
-            saveData();
-            renderApp();
-            alert(`Başarılı! ${movies.length} adet yapım geri yüklendi.`);
-            closeStatsModalDirect();
-          } else {
-            alert("Geçersiz yedek dosyası formatı!");
+          const list = Array.isArray(parsed) ? parsed.map(cleanRecord) : [];
+          if (!list.length || list.includes(null) || new Set(list.map(m => m.id)).size !== list.length) {
+            alert("Geçersiz yedek dosyası! Listende hiçbir şey değiştirilmedi.");
+            return;
           }
+          if (!confirm(`Mevcut listen, yedekteki ${list.length} yapımla DEĞİŞTİRİLECEK. Devam edilsin mi?`)) return;
+          replaceAll(list);
+          alert(`Başarılı! ${list.length} adet yapım geri yüklendi.`);
+          closeStatsModalDirect();
         } catch (err) {
           alert("Dosya okunurken bir hata oluştu: " + err.message);
+        } finally {
+          input.value = '';
         }
       };
       reader.readAsText(file);
     }
 
     // --- OTOMATİK BULUT EŞİTLEME (Supabase REST) ---
-    // İsteğe bağlı: değerleri doğrudan buraya yazarsan cihazlarda tek tek girmen gerekmez.
-    const SYNC_DEFAULT = { url: 'https://eiqjjctqvieeedzzjwqq.supabase.co', key: 'sb_publishable_4wHavW6pXmEWQOPRdiA0Gw_oYLKE1an', code: 'sine-fdxmavon23dupmyha1a7' };
+    // GÜVENLİK: Buraya hiçbir adres, anahtar veya kod YAZMA. Bu dosya herkese açıktır.
+    // Bilgiler her cihazda Ayarlar ekranından girilir ve yalnızca o cihazda saklanır.
     const SYNC_CFG_KEY = 'sinelistem_sync_cfg';
     const TOMB_KEY = 'sinelistem_tombs';
-    const DEFAULT_IDS = new Set(INITIAL_MOVIES.map(m => m.id));
     let lastSig = new Map();
     let suppressTs = false;
     let pushTimer = null;
@@ -1650,20 +1652,22 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       });
     }
 
-    function getTombs() { try { return JSON.parse(localStorage.getItem(TOMB_KEY) || '[]'); } catch (e) { return []; } }
+    function getTombs() { try { const t = JSON.parse(localStorage.getItem(TOMB_KEY) || '[]'); return Array.isArray(t) ? t : []; } catch (e) { return []; } }
     function setTombs(t) { try { localStorage.setItem(TOMB_KEY, JSON.stringify(t)); } catch (e) {} }
     function addTombstone(item) {
       const k = movieKey(item);
       const tombs = getTombs().filter(t => t.k !== k);
-      tombs.push({ k: k, ts: Date.now() });
+      tombs.push({ k: k, ts: Math.max(Date.now(), (item.ts || 0) + 1) });
       setTombs(tombs);
     }
 
+    function readSyncCfg() {
+      try { return JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null') || {}; } catch (e) { return {}; }
+    }
+
     function getSyncCfg() {
-      let c = null;
-      try { c = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null'); } catch (e) {}
-      c = c || SYNC_DEFAULT;
-      if (c && c.url && c.key && c.code) return { url: c.url.replace(/\/+$/, ''), key: c.key, code: c.code };
+      const c = readSyncCfg();
+      if (c.url && c.key && c.code && /^https:\/\//i.test(c.url)) return { url: c.url.replace(/\/+$/, ''), key: c.key, code: c.code };
       return null;
     }
 
@@ -1673,12 +1677,16 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function renderSyncSettings() {
-      let c = null;
-      try { c = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null'); } catch (e) {}
-      c = c || SYNC_DEFAULT;
+      const c = readSyncCfg();
       const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
       set('sync-url', c.url); set('sync-key', c.key); set('sync-code', c.code);
       setSyncStatus(getSyncCfg() ? 'Eşitleme açık.' : 'Eşitleme kapalı.');
+    }
+
+    function generateSyncCode() {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      document.getElementById('sync-code').value = 'sine-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      setSyncStatus('Yeni kod üretildi. Kopyala, sonra "Kaydet ve Eşitle"ye bas.');
     }
 
     function saveSyncSettings() {
@@ -1688,13 +1696,18 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         code: document.getElementById('sync-code').value.trim()
       };
       if (!cfg.url || !cfg.key || !cfg.code) { alert('Üç alanı da doldur.'); return; }
+      if (!/^https:\/\//i.test(cfg.url)) { alert('Proje adresi https:// ile başlamalı.'); return; }
+      if (cfg.key.indexOf('sb_secret_') === 0) { alert('Bu GİZLİ (secret) anahtar. Buraya yalnızca publishable/anon anahtar girilir.'); return; }
+      if (cfg.code.length < 20) { alert('Kod en az 20 karakter olmalı. "Yeni gizli kod üret" düğmesini kullan.'); return; }
       try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
       lastPushedBody = null;
       syncNow(true);
     }
 
     function clearSyncSettings() {
+      clearTimeout(pushTimer);
       try { localStorage.removeItem(SYNC_CFG_KEY); } catch (e) {}
+      lastPushedBody = null;
       renderSyncSettings();
       setSyncStatus('Eşitleme kapatıldı. Cihazdaki veriler yerinde duruyor.');
     }
@@ -1702,11 +1715,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // Yerelde değiştirilmiş ama zaman damgası olmayan eski kayıtları damgala
     function stampLegacy() {
       movies.forEach(m => {
-        if (m.ts) return;
-        const touched = DEFAULT_IDS.has(m.id)
-          ? ((m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite)
-          : true;
-        if (touched) m.ts = Date.now();
+        if (!m.ts && (!DEFAULT_IDS.has(m.id) || isTouched(m))) m.ts = Date.now();
       });
     }
 
@@ -1726,6 +1735,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function mergeRemote(doc) {
       if (!doc || typeof doc !== 'object') return false;
       let changed = false;
+      const list = v => Array.isArray(v) ? v.filter(Boolean) : [];
       const applyUser = (m, u) => {
         m.status = u.status || m.status;
         m.rating = u.rating || null;
@@ -1734,32 +1744,35 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         m.favorite = !!u.favorite;
         m.ts = u.ts;
       };
-      // silinmiş özel yapımlar
-      const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
-      (doc.tombs || []).forEach(t => { if (!tombs.has(t.k) || tombs.get(t.k) < t.ts) tombs.set(t.k, t.ts); });
-      const tombArr = Array.from(tombs, ([k, ts]) => ({ k: k, ts: ts }));
-      setTombs(tombArr);
+      const tombs = tombMap();
+      list(doc.tombs).forEach(t => { if (typeof t.k === 'string' && Number(t.ts) > (tombs.get(t.k) || 0)) tombs.set(t.k, Number(t.ts)); });
+      setTombs(Array.from(tombs, ([k, ts]) => ({ k: k, ts: ts })));
       const before = movies.length;
-      movies = movies.filter(m => {
-        const t = tombs.get(movieKey(m));
-        return !(t && t > (m.ts || 0));
-      });
+      movies = movies.filter(m => !isDeleted(m, tombs));
       if (movies.length !== before) changed = true;
 
-      (doc.items || []).forEach(u => {
+      list(doc.items).forEach(raw => {
+        const u = cleanUser(raw);
+        if (!u.ts || !DEFAULT_IDS.has(u.id)) return;
         const m = movies.find(x => x.id === u.id);
-        if (m && (u.ts || 0) > (m.ts || 0)) { applyUser(m, u); changed = true; }
+        if (m) {
+          if (u.ts > (m.ts || 0)) { applyUser(m, u); changed = true; }
+          return;
+        }
+        // Başka cihazda geri yüklenmiş/sıfırlanmış yapım
+        const back = clone(DEFAULT_BY_ID.get(u.id));
+        applyUser(back, u);
+        if (!isDeleted(back, tombs)) { movies.push(back); changed = true; }
       });
-      (doc.custom || []).forEach(u => {
-        const t = tombs.get(movieKey(u));
-        if (t && t >= (u.ts || 0)) return;
+      list(doc.custom).forEach(raw => {
+        const u = cleanRecord(raw);
+        if (!u || DEFAULT_IDS.has(u.id) || isDeleted(u, tombs)) return;
         const same = movies.find(x => !DEFAULT_IDS.has(x.id) && movieKey(x) === movieKey(u));
         if (same) {
-          if ((u.ts || 0) > (same.ts || 0)) { const keepId = same.id; Object.assign(same, JSON.parse(JSON.stringify(u)), { id: keepId }); changed = true; }
+          if ((u.ts || 0) > (same.ts || 0)) { Object.assign(same, u, { id: same.id }); changed = true; }
         } else {
-          const copy = JSON.parse(JSON.stringify(u));
-          if (movies.some(x => x.id === copy.id)) copy.id = movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
-          movies.unshift(copy);
+          if (movies.some(x => x.id === u.id)) u.id = newId();
+          movies.unshift(u);
           changed = true;
         }
       });
@@ -1772,6 +1785,32 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       pushTimer = setTimeout(() => syncNow(), 1200);
     }
 
+    // Önce güvenli fonksiyonları (supabase-kurulum.sql) dener; kurulmamışsa eski tablo yöntemine döner
+    async function cloud(cfg, headers) {
+      const json = Object.assign({ 'Content-Type': 'application/json' }, headers);
+      const rpc = (name, args) => fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: json, body: JSON.stringify(args), cache: 'no-store' });
+      const r = await rpc('sinelistem_get', { p_code: cfg.code });
+      if (r.ok) {
+        const data = await r.json();
+        return {
+          secure: true, data: data,
+          save: doc => rpc('sinelistem_put', { p_code: cfg.code, p_data: doc })
+        };
+      }
+      if (r.status !== 404) throw new Error('Sunucu yanıtı: ' + r.status);
+      const t = await fetch(cfg.url + '/rest/v1/sinelistem?id=eq.' + encodeURIComponent(cfg.code) + '&select=data', { headers: headers, cache: 'no-store' });
+      if (!t.ok) throw new Error('Sunucu yanıtı: ' + t.status + (t.status === 404 ? ' (tablo bulunamadı)' : ''));
+      const rows = await t.json();
+      return {
+        secure: false, data: rows.length ? rows[0].data : null,
+        save: doc => fetch(cfg.url + '/rest/v1/sinelistem', {
+          method: 'POST',
+          headers: Object.assign({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }, json),
+          body: JSON.stringify({ id: cfg.code, data: doc, updated_at: new Date().toISOString() })
+        })
+      };
+    }
+
     async function syncNow(manual) {
       const cfg = getSyncCfg();
       if (!cfg) return;
@@ -1779,34 +1818,29 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       syncing = true;
       setSyncStatus('Eşitleniyor...');
       const headers = { 'apikey': cfg.key };
-      if (cfg.key.indexOf('eyJ') === 0) headers['Authorization'] = 'Bearer ' + cfg.key; // eski (JWT) anahtarlar için; yeni sb_publishable_ anahtarlarında gerekmez
+      if (cfg.key.indexOf('eyJ') === 0) headers['Authorization'] = 'Bearer ' + cfg.key; // eski (JWT) anahtarlar için
       try {
         stampLegacy();
-        const r = await fetch(cfg.url + '/rest/v1/sinelistem?id=eq.' + encodeURIComponent(cfg.code) + '&select=data', { headers: headers });
-        if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 404 ? ' (tablo bulunamadı)' : ''));
-        const rows = await r.json();
+        const remote = await cloud(cfg, headers);
+        // İstek sürerken eşitleme kapatıldı veya değiştirildiyse sonucu uygulama
+        if (JSON.stringify(getSyncCfg()) !== JSON.stringify(cfg)) return;
         let changed = false;
-        if (Array.isArray(rows) && rows.length) {
+        if (remote.data) {
           suppressTs = true;
           try {
-            changed = mergeRemote(rows[0].data);
-            if (changed) { saveDataLocalOnly(); }
+            changed = mergeRemote(remote.data);
+            if (changed) { trackChanges(); persist(); }
           } finally { suppressTs = false; }
         }
         if (changed) { renderApp(); }
-        const doc = buildSyncDoc();
-        const body = JSON.stringify(doc);
-        if (!Array.isArray(rows) || !rows.length || changed || body !== lastPushedBody) {
-          const p = await fetch(cfg.url + '/rest/v1/sinelistem', {
-            method: 'POST',
-            headers: Object.assign({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }, headers),
-            body: JSON.stringify({ id: cfg.code, data: doc, updated_at: new Date().toISOString() })
-          });
+        const body = JSON.stringify(buildSyncDoc());
+        if (!remote.data || changed || body !== lastPushedBody) {
+          const p = await remote.save(JSON.parse(body));
           if (!p.ok) throw new Error('Kaydedilemedi: ' + p.status);
           lastPushedBody = body;
         }
         const t = new Date();
-        setSyncStatus('Eşitlendi ✓ ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+        setSyncStatus('Eşitlendi ✓ ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + (remote.secure ? '' : ' • ⚠️ supabase-kurulum.sql henüz çalıştırılmamış'));
         if (manual) showToast('☁️ Eşitlendi');
       } catch (e) {
         setSyncStatus('Eşitlenemedi: ' + e.message);
@@ -1816,23 +1850,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
     }
 
-    // saveData() zaten zaman damgalarını güncellediği için, uzaktan gelen değişiklikleri
-    // damga değiştirmeden ve tekrar göndermeden kaydeder.
-    function saveDataLocalOnly() {
-      trackChanges();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
-      updateBadgeCounts();
-    }
-
     // --- CIHAZLAR ARASI AKTARIM (kopyala / yapıştır) ---
     function buildTransferCode() {
-      const defaultIds = new Set(INITIAL_MOVIES.map(m => m.id));
       const items = [];
       const custom = [];
       movies.forEach(m => {
-        if (!defaultIds.has(m.id)) { custom.push(m); return; }
-        const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite;
-        if (touched) {
+        if (!DEFAULT_IDS.has(m.id)) { custom.push(m); return; }
+        if (isTouched(m)) {
           items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite });
         }
       });
@@ -1841,7 +1865,6 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     function mergeTransferData(parsed) {
       let updated = 0, added = 0;
-      const defaultIds = new Set(INITIAL_MOVIES.map(m => m.id));
       const norm = t => String(t || '').trim().toLowerCase();
       const applyUser = (m, u) => {
         if (u.status) m.status = u.status;
@@ -1850,26 +1873,26 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (u.userNote) m.userNote = u.userNote;
         if (u.favorite !== undefined) m.favorite = u.favorite;
       };
-      const mergeById = u => {
-        const m = movies.find(x => x.id === u.id);
+      const mergeById = raw => {
+        if (!raw) return;
+        const m = movies.find(x => x.id === raw.id);
         if (!m) return;
-        applyUser(m, u);
+        applyUser(m, cleanUser(raw));
         updated++;
       };
       // Özel eklenen yapımlar: numaraya değil ad + türe göre eşleştir, numara çakışırsa yeni numara ver
-      const mergeCustom = u => {
-        const same = movies.find(x => !defaultIds.has(x.id) && norm(x.title) === norm(u.title) && x.type === u.type);
+      const mergeCustom = raw => {
+        const u = cleanRecord(raw);
+        if (!u) return;
+        const same = movies.find(x => !DEFAULT_IDS.has(x.id) && norm(x.title) === norm(u.title) && x.type === u.type);
         if (same) { applyUser(same, u); updated++; return; }
-        const copy = JSON.parse(JSON.stringify(u));
-        if (movies.some(x => x.id === copy.id)) {
-          copy.id = movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
-        }
-        movies.push(copy);
+        if (DEFAULT_IDS.has(u.id) || movies.some(x => x.id === u.id)) u.id = newId();
+        movies.push(u);
         added++;
       };
       if (Array.isArray(parsed)) {
         // Eski tam yedek formatı: birleştirerek uygula
-        parsed.forEach(u => { defaultIds.has(u.id) ? mergeById(u) : mergeCustom(u); });
+        parsed.forEach(u => { if (u) DEFAULT_IDS.has(u.id) ? mergeById(u) : mergeCustom(u); });
       } else if (parsed && parsed.sinelistem) {
         (parsed.items || []).forEach(mergeById);
         (parsed.custom || []).forEach(mergeCustom);
@@ -1914,38 +1937,31 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function resetToDefaultData() {
-      if (confirm("Tüm değişiklikler sıfırlanıp ilk 432 yapımlık listeye dönülecek. Emin misin?")) {
-        setTombs([]);
-        movies = JSON.parse(JSON.stringify(INITIAL_MOVIES));
-        saveData();
-        renderApp();
+      if (confirm("Tüm değişiklikler sıfırlanıp ilk listeye dönülecek (432 yapım + Geçmiş). Eşitleme açıksa diğer cihazların da sıfırlanır. Emin misin?")) {
+        replaceAll(clone(DEFAULTS));
         closeStatsModalDirect();
       }
     }
 
     // --- COUNTER BADGES ---
     function updateBadgeCounts() {
-      const toWatch = movies.filter(m => m.status === 'to_watch').length;
-      const watched = movies.filter(m => m.status === 'watched').length;
-      const dropped = movies.filter(m => m.status === 'dropped').length;
-      const favorites = movies.filter(m => m.favorite).length;
+      const count = fn => movies.filter(fn).length;
+      const badge = (name, n) => document.querySelectorAll(`[data-badge="${name}"]`).forEach(el => FX.setBadge(el, n));
+      const watched = count(m => m.status === 'watched');
+      STATUSES.forEach(s => badge(s, count(m => m.status === s)));
+      badge('favorites', count(m => m.favorite));
 
-      document.querySelectorAll('[data-badge="to_watch"]').forEach(el => el.textContent = toWatch);
-      document.querySelectorAll('[data-badge="watched"]').forEach(el => el.textContent = watched);
-      document.querySelectorAll('[data-badge="dropped"]').forEach(el => el.textContent = dropped);
-      document.querySelectorAll('[data-badge="favorites"]').forEach(el => el.textContent = favorites);
+      // Geçmiş arşivi ana sayaçlara katılmaz (Geçmiş sekmesindeyken kendi sayıları görünür)
+      const scope = movies.filter(m => currentStatusTab === 'past' ? m.status === 'past' : m.status !== 'past');
+      document.getElementById('count-all').textContent = scope.length;
+      document.getElementById('count-films').textContent = scope.filter(m => m.type === 'Film').length;
+      document.getElementById('count-series').textContent = scope.filter(m => m.type === 'Dizi').length;
+      document.getElementById('count-docs').textContent = scope.filter(m => m.type === 'Belgesel').length;
 
-      const countFilms = movies.filter(m => m.type === 'Film').length;
-      const countSeries = movies.filter(m => m.type === 'Dizi').length;
-      const countDocs = movies.filter(m => m.type === 'Belgesel').length;
-
-      document.getElementById('count-all').textContent = movies.length;
-      document.getElementById('count-films').textContent = countFilms;
-      document.getElementById('count-series').textContent = countSeries;
-      document.getElementById('count-docs').textContent = countDocs;
-
-      const pct = movies.length > 0 ? Math.round((watched / movies.length) * 100) : 0;
-      document.getElementById('stats-summary').textContent = `${movies.length} Yapım • ${watched} İzlendi (%${pct})`;
+      const total = count(m => m.status !== 'past');
+      const pct = total > 0 ? Math.round((watched / total) * 100) : 0;
+      document.getElementById('stats-summary').textContent = `${total} Yapım • ${watched} İzlendi (%${pct})`;
+      FX.progress(pct);
     }
 
     // Escape key closes open modals on desktop
@@ -1960,194 +1976,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // Start App
     window.addEventListener('DOMContentLoaded', initApp);
+
+    // Çevrimdışı çalışma için service worker kaydı
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service worker kaydedilemedi', e)));
+    }
   
-
-// === EXTRA LIVE FUNCTIONS ===
-
-function seedPastMovies() {
-  setTimeout(() => movePill(document.querySelector('[data-tab].status-tab-btn') ? (document.querySelector('.status-tab-btn.bg-rose-500\/10') || {}).dataset?.tab || 'to_watch' : 'to_watch'), 100);
-      if (!PAST_MOVIES.length) return;
-      const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
-      let added = false;
-      PAST_MOVIES.forEach(p => {
-        const have = movies.find(m => m.id === p.id);
-        if (have) {
-          // Daha önce eklenmiş kayıtlarda eksik bilgileri (açıklama, süre, IMDb) tamamla
-          if (have.status === 'past') {
-            if (p.desc && have.desc !== p.desc) { have.desc = p.desc; added = true; }
-            if (!have.duration && p.duration) { have.duration = p.duration; added = true; }
-            if (!have.imdb && p.imdb) { have.imdb = p.imdb; added = true; }
-          }
-          return;
-        }
-        const rec = Object.assign({ status: 'past', rating: 0, userNote: '', tags: [], imdb: 0 }, p, { status: 'past' });
-        if (tombs.has(movieKey(rec))) return;
-        movies.push(rec);
-        added = true;
-      });
-      if (added) saveDataLocalOnly();
-    }
-
-function playListEnter() {
-      const list = document.getElementById('movie-list');
-      if (!list) return;
-      list.classList.remove('list-enter');
-      void list.offsetWidth;
-      list.classList.add('list-enter');
-      clearTimeout(window._listEnterTimer);
-      window._listEnterTimer = setTimeout(() => list.classList.remove('list-enter'), 1100);
-    }
-
-function movePill(tab) {
-      const pill = document.getElementById('nav-pill');
-      if (!pill) return;
-      const btn = document.querySelector('nav .status-tab-btn[data-tab="' + tab + '"]');
-      if (!btn || !btn.offsetWidth) return;
-      pill.style.width = btn.offsetWidth + 'px';
-      pill.style.height = btn.offsetHeight + 'px';
-      pill.style.transform = 'translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px)';
-      pill.style.backgroundColor = tab === 'favorites' ? 'rgba(245,158,11,0.16)'
-        : (tab === 'past' ? 'rgba(139,92,246,0.2)' : 'rgba(244,63,94,0.14)');
-    }
-
-function popFavorite(id) {
-      const svg = document.querySelector('[data-favid="' + id + '"] svg');
-      if (!svg) return;
-      svg.classList.remove('fav-pop');
-      void svg.getBoundingClientRect();
-      svg.classList.add('fav-pop');
-      sparkBurst(svg);
-    }
-
-function setupScrollReveal() {
-      if (window._revIO) { window._revIO.disconnect(); window._revIO = null; }
-      if (!('IntersectionObserver' in window)) return;
-      const cards = document.querySelectorAll('#movie-list .movie-card');
-      if (cards.length <= 10) return;
-      let fired = false;
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach(en => {
-          if (!en.isIntersecting) return;
-          fired = true;
-          const c = en.target;
-          c.classList.remove('reveal-wait');
-          c.classList.add('reveal-in');
-          io.unobserve(c);
-        });
-      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-      window._revIO = io;
-      cards.forEach((c, i) => { if (i >= 10) { c.classList.add('reveal-wait'); io.observe(c); } });
-      // güvenlik: gözlemci hiç çalışmazsa 2,5 sn sonra hepsini göster
-      setTimeout(() => {
-        if (fired) return;
-        cards.forEach(c => c.classList.remove('reveal-wait'));
-      }, 2500);
-    }
-
-function isMobileUI() {
-      return window.matchMedia('(max-width: 767px)').matches &&
-             !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-
-function animateCardOut(id, done) {
-      if (!isMobileUI() || currentStatusTab === 'favorites') { done(); return; }
-      const el = document.querySelector('[data-card="' + id + '"]');
-      if (!el) { done(); return; }
-      el.classList.add('card-out');
-      setTimeout(done, 280);
-    }
-
-function setBadge(el, val) {
-      const v = String(val);
-      if (el.textContent === v) return;
-      el.textContent = v;
-      if (!isMobileUI()) return;
-      el.classList.remove('badge-bump');
-      void el.offsetWidth;
-      el.classList.add('badge-bump');
-    }
-
-function sparkBurst(el) {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
-        const d = 26 + Math.random() * 16;
-        const sp = document.createElement('span');
-        sp.className = 'spark';
-        sp.style.left = (cx - 3) + 'px';
-        sp.style.top = (cy - 3) + 'px';
-        sp.style.setProperty('--dx', Math.cos(a) * d + 'px');
-        sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
-        document.body.appendChild(sp);
-        setTimeout(() => sp.remove(), 700);
-      }
-    }
-
-function countUp(id, to) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (!isMobileUI() || !to) { el.textContent = to; return; }
-      const t0 = performance.now(), dur = 700;
-      const tick = (t) => {
-        const p = Math.min(1, (t - t0) / dur);
-        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
-
-function popTabButtons(tab) {
-      document.querySelectorAll('nav .status-tab-btn').forEach(btn => {
-        btn.classList.remove('tab-pop');
-        if (btn.dataset.tab === tab) {
-          void btn.offsetWidth;
-          btn.classList.add('tab-pop');
-        }
-      });
-    }
-
-function pickRandomMovieNow() {
-      const targetTab = currentStatusTab === 'watched' ? 'to_watch' : currentStatusTab;
-      let pool = movies.filter(m => {
-        if (targetTab === 'favorites') {
-          if (!m.favorite || m.status === 'past') return false;
-        } else {
-          if (m.status !== targetTab) return false;
-        }
-        if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
-        if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLowerCase().includes(currentTagFilter.toLowerCase());
-          if (!matchTag && !matchGenre) return false;
-        }
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase().trim();
-          const titleMatch = m.title.toLowerCase().includes(q);
-          const genreMatch = m.genre && m.genre.toLowerCase().includes(q);
-          const descMatch = m.desc && m.desc.toLowerCase().includes(q);
-          if (!titleMatch && !genreMatch && !descMatch) return false;
-        }
-        return true;
-      });
-
-      if (pool.length === 0) {
-        pool = movies.filter(m => m.status === 'to_watch');
-      }
-      if (pool.length === 0) {
-        pool = movies.filter(m => m.status !== 'past');
-      }
-      if (pool.length === 0) {
-        showToast('Listede önerilecek yapım bulunamadı');
-        return;
-      }
-
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      openDetailModal(pick.id);
-      showToast('🎲 Önerim: ' + pick.title);
-    }
-
 
 </script>
 </body>

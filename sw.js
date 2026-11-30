@@ -1,15 +1,14 @@
-const CACHE_NAME = 'sinelistem-v6';
+const CACHE_NAME = 'sinelistem-v7';
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon-512.png',
-  './icon-192.png'
+  './', './index.html', './manifest.json', './tailwind.js', './fx.js', './fx.css',
+  './icon-512.png', './icon-192.png', './icon-maskable.png', './icon.svg'
 ];
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', event => {
+  // cache: 'reload' → tarayıcının eski kopyasını değil, sunucudaki güncel dosyayı al
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
@@ -17,36 +16,37 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('sinelistem-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const isFont = FONT_HOSTS.includes(url.hostname);
   // Bulut eşitleme gibi başka sitelere giden istekleri karıştırma
-  if (new URL(event.request.url).origin !== self.location.origin) return;
-  // Sayfa (index.html) için önce ağ: güncellemeler telefona hemen ulaşsın
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).then(response => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put('./index.html', clone));
-        return response;
-      }).catch(() => caches.match('./index.html'))
-    );
+  if (url.origin !== self.location.origin && !isFont) return;
+
+  const store = (key, response) => {
+    if (response.ok || response.type === 'opaque') {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(key, copy)));
+    }
+    return response;
+  };
+
+  if (isFont) {
+    event.respondWith(caches.match(request).then(hit => hit || fetch(request).then(r => store(request, r))));
     return;
   }
+  // Önce ağ (güncellemeler hemen ulaşsın), ağ yoksa önbellek
+  const key = request.mode === 'navigate' ? './index.html' : request;
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    }).catch(() => caches.match('./index.html'))
+    fetch(request)
+      .then(r => store(key, r))
+      .catch(() => caches.match(key).then(hit => hit || Response.error()))
   );
 });
