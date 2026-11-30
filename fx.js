@@ -13,37 +13,7 @@ const FX = (() => {
   };
   const replay = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
   const buzz = p => { if (android && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
-  const rand = (a, b) => a + Math.random() * (b - a);
  
-  function sizeCanvas(c) {
-    const d = Math.min(devicePixelRatio || 1, 2);
-    c.width = innerWidth * d; c.height = innerHeight * d;
-    c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
-  }
-
-  // ---------- arka plan: yalnızca soluk yıldızlar ----------
-  function ambient() {
-    if (calm) return;
-    const c = make('fx-stars', document.body, 'canvas'), g = c.getContext('2d');
-    let stars = [], last = 0;
-    const reset = () => {
-      sizeCanvas(c);
-      stars = Array.from({ length: innerWidth < 768 ? 45 : 100 }, () => ({ x: rand(0, innerWidth), y: rand(0, innerHeight), s: rand(.5, 2), v: rand(.05, .28), p: rand(0, 6) }));
-    };
-    reset(); addEventListener('resize', reset);
-    const frame = t => {
-      requestAnimationFrame(frame);
-      if (t - last < 33) return; // pil dostu: ~30 kare
-      last = t; g.clearRect(0, 0, innerWidth, innerHeight);
-      stars.forEach(s => {
-        s.y -= s.v; if (s.y < -3) s.y = innerHeight + 3;
-        g.globalAlpha = .25 + .55 * Math.abs(Math.sin(t / 900 + s.p)); g.fillStyle = '#c7d2fe';
-        g.beginPath(); g.arc(s.x, s.y, s.s, 0, 7); g.fill();
-      });
-    };
-    requestAnimationFrame(frame);
-  }
-
   // ---------- açılış ekranı ----------
   function splash() {
     let seen = false;
@@ -150,11 +120,7 @@ const FX = (() => {
     };
     requestAnimationFrame(tick);
   }
-  function progress(pct) {
-    let bar = $('.fx-progress');
-    if (!bar) { const h = $('header'); if (!h) return; bar = make('fx-progress', h); bar.appendChild(document.createElement('i')); bar.title = 'İzleme ilerlemesi'; }
-    bar.firstChild.style.width = pct + '%';
-  }
+  function progress() {}  // ilerleme çizgisi kaldırıldı
 
   // ---------- masaüstü: 3B eğilme, ışık, imleç halesi, mıknatıs ----------
   function desktop() {
@@ -235,7 +201,7 @@ const FX = (() => {
   }
 
   function init() {
-    ambient(); desktop(); touch();
+    desktop(); touch();
     markTab('to_watch');
     const up = make('fx-top', document.body, 'button');
     up.type = 'button'; up.textContent = '↑'; up.setAttribute('aria-label', 'Yukarı çık');
