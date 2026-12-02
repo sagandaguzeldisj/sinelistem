@@ -203,96 +203,15 @@
         animation: modalFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
     }
-    @keyframes toastFade {
-      0% { opacity: 0; transform: translateY(18px) scale(0.94); }
-      14% { opacity: 1; transform: translateY(0) scale(1); }
-      84% { opacity: 1; transform: translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    /* GPU & Touch Scroll Optimization */
+    .movie-card {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
-    .toast-anim {
-      animation: toastFade 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    #movie-list { touch-action: pan-y; }
+    .overflow-y-auto, [class*="overflow-y"] {
+      -webkit-overflow-scrolling: touch;
     }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  
-        
-        
-        
-        /* GPU acceleration - prevent flicker */
-        .movie-card, .spark, .fav-pop {
-          backface-visibility: hidden;
-          -webkit-backface-visibility: hidden;
-        }
-        /* Touch action optimization */
-        .movie-card { touch-action: manipulation; }
-        button, [role="button"] { touch-action: manipulation; }
-        #movie-list { touch-action: pan-y; }
-        /* iOS momentum scrolling */
-        .overflow-y-auto, [class*="overflow-y"] {
-          -webkit-overflow-scrolling: touch;
-        }
-        /* ===== CANLI SİTE - EXTRA ANİMASYON CSS ===== */
-        #nav-pill {
-          position: absolute;
-          top: 0; left: 0;
-          height: 100%;
-          border-radius: 9999px;
-          background: rgba(239,68,68,0.18);
-          transition: transform 0.35s cubic-bezier(.4,1.4,.6,1), width 0.35s cubic-bezier(.4,1.4,.6,1);
-          pointer-events: none;
-          z-index: 0;
-        }
-        .spark {
-          position: absolute;
-          width: 6px; height: 6px;
-          border-radius: 50%;
-          background: #ef4444;
-          pointer-events: none;
-          animation: sparkBurstAnim 0.5s ease-out forwards;
-        }
-        @keyframes sparkBurstAnim {
-          0%   { transform: translate(0,0) scale(1); opacity: 1; }
-          100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
-        }
-        @keyframes favPop {
-          0%   { transform: scale(1); }
-          40%  { transform: scale(1.45) rotate(-10deg); }
-          70%  { transform: scale(0.9) rotate(5deg); }
-          100% { transform: scale(1) rotate(0deg); }
-        }
-        .fav-pop { animation: favPop 0.45s cubic-bezier(.4,1.6,.6,1) forwards; }
-        @keyframes cardOutAnim {
-          0%   { opacity: 1; transform: scale(1) translateX(0); }
-          100% { opacity: 0; transform: scale(0.9) translateX(-40px); }
-        }
-        .card-out { animation: cardOutAnim 0.28s ease-in forwards; }
-        @keyframes tabPop {
-          0%   { transform: scale(1); }
-          50%  { transform: scale(1.18); }
-          100% { transform: scale(1); }
-        }
-        .tab-pop { animation: tabPop 0.3s cubic-bezier(.4,1.6,.6,1); }
-        .scroll-reveal {
-          opacity: 0;
-          transform: translateY(18px);
-          transition: opacity 0.4s ease, transform 0.4s ease;
-        }
-        .scroll-reveal.revealed {
-          opacity: 1;
-          transform: translateY(0);
-        }
-        @keyframes listEnter {
-          from { opacity: 0; transform: translateY(12px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .list-enter {
-          animation: listEnter 0.35s ease forwards;
-        }
-        /* ===== END EXTRA CSS ===== */
         
 /* === FX.CSS === */
 /* SineListem animasyonları */
@@ -465,7 +384,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         </div>
 
         <!-- Desktop Navigation Tabs (Hidden on Mobile) -->
-        <div class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/90 shadow-inner">
+        <div id="desk-tabs" class="relative hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800/90 shadow-inner">
           <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-400 bg-rose-500/10 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
             <span>İzleyeceklerim</span>
@@ -485,6 +404,11 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
             <span>Favoriler</span>
             <span data-badge="favorites" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 leading-none">0</span>
+          </button>
+          <button onclick="setStatusTab('past')" data-tab="past" class="status-tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-slate-200 transition cursor-pointer">
+            <span class="text-sm leading-none">📼</span>
+            <span>Daha Önce İzlediklerim</span>
+            <span data-badge="past" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-violet-500 text-white leading-none">0</span>
           </button>
         </div>
 
@@ -536,7 +460,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <!-- Row 3: FORMAT FILTERS (Tümü, Film, Dizi, Belgesel) -->
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <button onclick="setFormatFilter('all')" data-format="all" class="format-btn px-3 py-1 rounded-xl text-xs font-bold transition active:scale-95 bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 whitespace-nowrap">
-          Tümü (<span id="count-all">426</span>)
+          Tümü (<span id="count-all">432</span>)
         </button>
         <button onclick="setFormatFilter('Film')" data-format="Film" class="format-btn px-3 py-1 rounded-xl text-xs font-bold transition active:scale-95 bg-slate-800/80 text-slate-300 hover:text-white border border-slate-700/60 whitespace-nowrap">
           🎬 Film (<span id="count-films">307</span>)
@@ -608,7 +532,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
 
       <!-- Row 5: SORTING & ACTIVE COUNT -->
       <div class="flex items-center justify-between pt-1 border-t border-slate-800/80 text-xs">
-        <span id="list-status-text" class="text-slate-400 font-semibold">Gösterilen: 426 yapım</span>
+        <span id="list-status-text" class="text-slate-400 font-semibold">Gösterilen: 432 yapım</span>
         
         <div class="flex items-center space-x-1.5">
           <span class="text-slate-500 text-[11px] font-medium">Sırala:</span>
@@ -647,17 +571,16 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
 
   <!-- BOTTOM FIXED NAVIGATION (4 Main Tabs: İzleyeceklerim, İzlediklerim, Yarıda Kalanlar, Favoriler) -->
   <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom md:hidden">
-    <div class="max-w-md mx-auto grid grid-cols-4 gap-1 px-3 py-2">
-      <div id="nav-pill" aria-hidden="true"></div>
+    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-2">
       <!-- İzleyeceklerim Tab -->
       <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-rose-400 bg-rose-500/10 transition active:scale-95">
         <div class="relative">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
           </svg>
-          <span id="badge-to-watch" data-badge="to_watch" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white shadow-sm">426</span>
+          <span id="badge-to-watch" data-badge="to_watch" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white shadow-sm">432</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">İzleyeceklerim</span>
+        <span class="text-[10px] font-bold mt-1">İzleyecek</span>
       </button>
 
       <!-- İzlediklerim Tab -->
@@ -668,7 +591,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           </svg>
           <span id="badge-watched" data-badge="watched" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500 text-white shadow-sm">0</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">İzlediklerim</span>
+        <span class="text-[10px] font-bold mt-1">İzlediklerim</span>
       </button>
 
       <!-- Yarıda Kalanlar Tab -->
@@ -679,7 +602,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           </svg>
           <span id="badge-dropped" data-badge="dropped" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-white shadow-sm">0</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">Yarıda</span>
+        <span class="text-[10px] font-bold mt-1">Yarıda</span>
       </button>
 
       <!-- Favorilerim Tab (YENİ!) -->
@@ -690,7 +613,16 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           </svg>
           <span id="badge-favorites" data-badge="favorites" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 shadow-sm">0</span>
         </div>
-        <span class="text-[11px] font-bold mt-1">Favoriler</span>
+        <span class="text-[10px] font-bold mt-1">Favoriler</span>
+      </button>
+
+      <!-- Daha Önce İzlediklerim Tab -->
+      <button onclick="setStatusTab('past')" data-tab="past" class="status-tab-btn flex flex-col items-center py-2 px-0.5 rounded-2xl text-slate-400 hover:text-slate-200 transition active:scale-95">
+        <div class="relative">
+          <span class="text-[18px] leading-5 block">📼</span>
+          <span data-badge="past" class="absolute -top-1.5 -right-2.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-violet-500 text-white shadow-sm">0</span>
+        </div>
+        <span class="text-[10px] font-bold mt-1 whitespace-nowrap">Daha Önce</span>
       </button>
     </div>
   </nav>
@@ -1004,6 +936,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // --- INITIALIZATION ---
     function initApp() {
       loadData();
+      seedPastMovies();
       renderApp();
       updateBadgeCounts();
       renderSyncSettings();
@@ -1156,7 +1089,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       let filtered = movies.filter(m => {
         // Tab filter: 'favorites' shows all favorited movies regardless of watch status!
         if (currentStatusTab === 'favorites') {
-          if (!m.favorite) return false;
+          if (!m.favorite || m.status === 'past') return false;
         } else {
           if (m.status !== currentStatusTab) return false;
         }
@@ -1264,6 +1197,10 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           `;
         }
 
+        if (item.status === 'past') {
+          actionBtn = `<span class="text-[11px] font-bold text-violet-300 bg-violet-500/15 border border-violet-500/30 px-2 py-1 rounded-xl">📼 Daha önce izlendi</span>`;
+        }
+
         // Format pill icon
         let typePill = item.type === 'Film' ? '🎬' : (item.type === 'Dizi' ? '📺' : '📜');
 
@@ -1285,7 +1222,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         `;
 
         html += `
-          <div onclick="openDetailModal(${Number(item.id)})" ${enterDelay} class="group movie-card ${enterClass} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
+          <div data-card="${Number(item.id)}" onclick="openDetailModal(${Number(item.id)})" ${enterDelay} class="group movie-card ${enterClass} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
             <div class="flex items-start justify-between gap-3">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 text-xs text-slate-400 font-semibold mb-1.5 flex-wrap">
@@ -1345,26 +1282,34 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- TAB SWITCHING ---
     function setStatusTab(tab) {
+      const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
+      const dir = order.indexOf(tab) >= order.indexOf(currentStatusTab) ? 1 : -1;
       currentStatusTab = tab;
-      if (typeof FX !== 'undefined') FX.tab(tab);
-      
+      if (typeof FX !== 'undefined') FX.tab(tab, dir);
+
       // Update Tab Styles
       document.querySelectorAll('.status-tab-btn').forEach(btn => {
         if (btn.dataset.tab === tab) {
           if (tab === 'favorites') {
             btn.classList.add('text-amber-400', 'bg-amber-500/10');
-            btn.classList.remove('text-slate-400', 'text-rose-400', 'bg-rose-500/10');
+            btn.classList.remove('text-slate-400', 'text-rose-400', 'bg-rose-500/10', 'text-violet-300', 'bg-violet-500/15');
+          } else if (tab === 'past') {
+            btn.classList.add('text-violet-300', 'bg-violet-500/15');
+            btn.classList.remove('text-slate-400', 'text-rose-400', 'bg-rose-500/10', 'text-amber-400', 'bg-amber-500/10');
           } else {
             btn.classList.add('text-rose-400', 'bg-rose-500/10');
-            btn.classList.remove('text-slate-400', 'text-amber-400', 'bg-amber-500/10');
+            btn.classList.remove('text-slate-400', 'text-amber-400', 'bg-amber-500/10', 'text-violet-300', 'bg-violet-500/15');
           }
         } else {
-          btn.classList.remove('text-rose-400', 'bg-rose-500/10', 'text-amber-400', 'bg-amber-500/10');
+          btn.classList.remove('text-rose-400', 'bg-rose-500/10', 'text-amber-400', 'bg-amber-500/10', 'text-violet-300', 'bg-violet-500/15');
           btn.classList.add('text-slate-400');
         }
       });
 
       renderApp();
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     // --- FILTERS & SEARCH ---
@@ -1418,10 +1363,10 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- DETAIL MODAL ---
     function pickRandomMovie() {
-      const targetTab = currentStatusTab === 'watched' ? 'to_watch' : currentStatusTab;
+      const targetTab = (currentStatusTab === 'watched' || currentStatusTab === 'past') ? 'to_watch' : currentStatusTab;
       let pool = movies.filter(m => {
         if (targetTab === 'favorites') {
-          if (!m.favorite) return false;
+          if (!m.favorite || m.status === 'past') return false;
         } else {
           if (m.status !== targetTab) return false;
         }
@@ -1445,7 +1390,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         pool = movies.filter(m => m.status === 'to_watch');
       }
       if (pool.length === 0) {
-        pool = movies;
+        pool = movies.filter(m => m.status !== 'past');
       }
       if (pool.length === 0) {
         showToast('Listede önerilecek yapım bulunamadı');
@@ -1589,9 +1534,16 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function moveToStatus(id, newStatus) {
       const item = movies.find(m => m.id === id);
       if (!item) return;
-      item.status = newStatus;
-      saveData();
-      renderApp();
+      const finish = () => {
+        item.status = newStatus;
+        saveData();
+        renderApp();
+      };
+      if (typeof FX !== 'undefined' && currentStatusTab !== 'favorites' && item.status !== newStatus) {
+        FX.cardOut(id, finish);
+      } else {
+        finish();
+      }
     }
 
     function triggerQuickRate(id) {
@@ -1638,11 +1590,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!item) return;
 
       if (confirm(`"${item.title}" yapımını listenden tamamen silmek istediğine emin misin?`)) {
+        const idToDelete = selectedMovieId;
         addTombstone(item);
-        movies = movies.filter(m => m.id !== selectedMovieId);
+        movies = movies.filter(m => m.id !== idToDelete);
         saveData();
-        renderApp();
         closeDetailModalDirect();
+        if (typeof FX !== 'undefined') FX.cardOut(idToDelete, renderApp);
+        else renderApp();
       }
     }
 
@@ -1734,16 +1688,20 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- STATS & DATA MANAGEMENT MODAL ---
     function openStatsModal() {
-      const total = movies.length;
+      const total = movies.filter(m => m.status !== 'past').length;
       const watched = movies.filter(m => m.status === 'watched').length;
-      const dropped = movies.filter(m => m.status === 'dropped').length;
       const ratedMovies = movies.filter(m => m.status === 'watched' && m.rating > 0);
       const avg = ratedMovies.length > 0 
         ? (ratedMovies.reduce((acc, m) => acc + m.rating, 0) / ratedMovies.length).toFixed(1)
         : '-';
 
-      document.getElementById('stat-total').textContent = total;
-      document.getElementById('stat-watched').textContent = watched;
+      if (typeof FX !== 'undefined') {
+        FX.countUp('stat-total', total);
+        FX.countUp('stat-watched', watched);
+      } else {
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-watched').textContent = watched;
+      }
       document.getElementById('stat-avg-rating').textContent = avg !== '-' ? `${avg} ⭐` : '-';
 
       document.getElementById('stats-modal').classList.remove('hidden');
@@ -2108,6 +2066,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (confirm("Tüm değişiklikler sıfırlanıp ilk 432 yapımlık listeye dönülecek. Emin misin?")) {
         setTombs([]);
         movies = JSON.parse(JSON.stringify(INITIAL_MOVIES));
+        seedPastMovies();
         saveData();
         renderApp();
         closeStatsModalDirect();
@@ -2116,27 +2075,34 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- COUNTER BADGES ---
     function updateBadgeCounts() {
+      const main = movies.filter(m => m.status !== 'past');
       const toWatch = movies.filter(m => m.status === 'to_watch').length;
       const watched = movies.filter(m => m.status === 'watched').length;
       const dropped = movies.filter(m => m.status === 'dropped').length;
-      const favorites = movies.filter(m => m.favorite).length;
+      const past = movies.filter(m => m.status === 'past').length;
+      const favorites = movies.filter(m => m.favorite && m.status !== 'past').length;
 
-      document.querySelectorAll('[data-badge="to_watch"]').forEach(el => el.textContent = toWatch);
-      document.querySelectorAll('[data-badge="watched"]').forEach(el => el.textContent = watched);
-      document.querySelectorAll('[data-badge="dropped"]').forEach(el => el.textContent = dropped);
-      document.querySelectorAll('[data-badge="favorites"]').forEach(el => el.textContent = favorites);
+      const applyBadge = (sel, val) => document.querySelectorAll(sel).forEach(el => {
+        if (typeof FX !== 'undefined') FX.setBadge(el, val);
+        else el.textContent = val;
+      });
+      applyBadge('[data-badge="to_watch"]', toWatch);
+      applyBadge('[data-badge="watched"]', watched);
+      applyBadge('[data-badge="dropped"]', dropped);
+      applyBadge('[data-badge="favorites"]', favorites);
+      applyBadge('[data-badge="past"]', past);
 
-      const countFilms = movies.filter(m => m.type === 'Film').length;
-      const countSeries = movies.filter(m => m.type === 'Dizi').length;
-      const countDocs = movies.filter(m => m.type === 'Belgesel').length;
+      const countFilms = main.filter(m => m.type === 'Film').length;
+      const countSeries = main.filter(m => m.type === 'Dizi').length;
+      const countDocs = main.filter(m => m.type === 'Belgesel').length;
 
-      document.getElementById('count-all').textContent = movies.length;
+      document.getElementById('count-all').textContent = main.length;
       document.getElementById('count-films').textContent = countFilms;
       document.getElementById('count-series').textContent = countSeries;
       document.getElementById('count-docs').textContent = countDocs;
 
-      const pct = movies.length > 0 ? Math.round((watched / movies.length) * 100) : 0;
-      document.getElementById('stats-summary').textContent = `${movies.length} Yapım • ${watched} İzlendi (%${pct})`;
+      const pct = main.length > 0 ? Math.round((watched / main.length) * 100) : 0;
+      document.getElementById('stats-summary').textContent = `${main.length} Yapım • ${watched} İzlendi (%${pct})`;
     }
 
     // Escape key closes open modals on desktop
@@ -2153,20 +2119,14 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     window.addEventListener('DOMContentLoaded', initApp);
   
 
-// === EXTRA LIVE FUNCTIONS ===
-
-function seedPastMovies() {
-  // Passive touch listeners for scroll performance
-  document.addEventListener('touchstart', function(){}, { passive: true });
-  document.addEventListener('touchmove', function(){}, { passive: true });
-  setTimeout(() => movePill(document.querySelector('[data-tab].status-tab-btn') ? (document.querySelector('.status-tab-btn.bg-rose-500\/10') || {}).dataset?.tab || 'to_watch' : 'to_watch'), 100);
+// --- DAHA ÖNCE İZLEDİKLERİM SEED ---
+    function seedPastMovies() {
       if (!PAST_MOVIES.length) return;
       const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
       let added = false;
       PAST_MOVIES.forEach(p => {
         const have = movies.find(m => m.id === p.id);
         if (have) {
-          // Daha önce eklenmiş kayıtlarda eksik bilgileri (açıklama, süre, IMDb) tamamla
           if (have.status === 'past') {
             if (p.desc && have.desc !== p.desc) { have.desc = p.desc; added = true; }
             if (!have.duration && p.duration) { have.duration = p.duration; added = true; }
@@ -2182,182 +2142,16 @@ function seedPastMovies() {
       if (added) saveDataLocalOnly();
     }
 
-function playListEnter() {
-      const list = document.getElementById('movie-list');
-      if (!list) return;
-      list.classList.remove('list-enter');
-      void list.offsetWidth;
-      list.classList.add('list-enter');
-      clearTimeout(window._listEnterTimer);
-      window._listEnterTimer = setTimeout(() => list.classList.remove('list-enter'), 1100);
-    }
-
-function movePill(tab) {
-      const pill = document.getElementById('nav-pill');
-      if (!pill) return;
-      const btn = document.querySelector('nav .status-tab-btn[data-tab="' + tab + '"]');
-      if (!btn || !btn.offsetWidth) return;
-      pill.style.width = btn.offsetWidth + 'px';
-      pill.style.height = btn.offsetHeight + 'px';
-      pill.style.transform = 'translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px)';
-      pill.style.backgroundColor = tab === 'favorites' ? 'rgba(245,158,11,0.16)'
-        : (tab === 'past' ? 'rgba(139,92,246,0.2)' : 'rgba(244,63,94,0.14)');
-    }
-
-function popFavorite(id) {
-      const svg = document.querySelector('[data-favid="' + id + '"] svg');
-      if (!svg) return;
-      svg.classList.remove('fav-pop');
-      void svg.getBoundingClientRect();
-      svg.classList.add('fav-pop');
-      sparkBurst(svg);
-    }
-
-function setupScrollReveal() {
-      if (window._revIO) { window._revIO.disconnect(); window._revIO = null; }
-      if (!('IntersectionObserver' in window)) return;
-      const cards = document.querySelectorAll('#movie-list .movie-card');
-      if (cards.length <= 10) return;
-      let fired = false;
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach(en => {
-          if (!en.isIntersecting) return;
-          fired = true;
-          const c = en.target;
-          c.classList.remove('reveal-wait');
-          c.classList.add('reveal-in');
-          io.unobserve(c);
-        });
-      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-      window._revIO = io;
-      cards.forEach((c, i) => { if (i >= 10) { c.classList.add('reveal-wait'); io.observe(c); } });
-      // güvenlik: gözlemci hiç çalışmazsa 2,5 sn sonra hepsini göster
-      setTimeout(() => {
-        if (fired) return;
-        cards.forEach(c => c.classList.remove('reveal-wait'));
-      }, 2500);
-    }
-
-function isMobileUI() {
-      return window.matchMedia('(max-width: 767px)').matches &&
-             !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-
-function animateCardOut(id, done) {
-      if (!isMobileUI() || currentStatusTab === 'favorites') { done(); return; }
-      const el = document.querySelector('[data-card="' + id + '"]');
-      if (!el) { done(); return; }
-      el.classList.add('card-out');
-      setTimeout(done, 280);
-    }
-
-function setBadge(el, val) {
-      const v = String(val);
-      if (el.textContent === v) return;
-      el.textContent = v;
-      if (!isMobileUI()) return;
-      el.classList.remove('badge-bump');
-      void el.offsetWidth;
-      el.classList.add('badge-bump');
-    }
-
-function sparkBurst(el) {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
-        const d = 26 + Math.random() * 16;
-        const sp = document.createElement('span');
-        sp.className = 'spark';
-        sp.style.left = (cx - 3) + 'px';
-        sp.style.top = (cy - 3) + 'px';
-        sp.style.setProperty('--dx', Math.cos(a) * d + 'px');
-        sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
-        document.body.appendChild(sp);
-        setTimeout(() => sp.remove(), 700);
-      }
-    }
-
-function countUp(id, to) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (!isMobileUI() || !to) { el.textContent = to; return; }
-      const t0 = performance.now(), dur = 700;
-      const tick = (t) => {
-        const p = Math.min(1, (t - t0) / dur);
-        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }
-
-function popTabButtons(tab) {
-      document.querySelectorAll('nav .status-tab-btn').forEach(btn => {
-        btn.classList.remove('tab-pop');
-        if (btn.dataset.tab === tab) {
-          void btn.offsetWidth;
-          btn.classList.add('tab-pop');
-        }
-      });
-    }
-
-function pickRandomMovieNow() {
-      const targetTab = currentStatusTab === 'watched' ? 'to_watch' : currentStatusTab;
-      let pool = movies.filter(m => {
-        if (targetTab === 'favorites') {
-          if (!m.favorite || m.status === 'past') return false;
-        } else {
-          if (m.status !== targetTab) return false;
-        }
-        if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
-        if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLowerCase().includes(currentTagFilter.toLowerCase());
-          if (!matchTag && !matchGenre) return false;
-        }
-        if (searchQuery) {
-          const q = searchQuery.toLowerCase().trim();
-          const titleMatch = m.title.toLowerCase().includes(q);
-          const genreMatch = m.genre && m.genre.toLowerCase().includes(q);
-          const descMatch = m.desc && m.desc.toLowerCase().includes(q);
-          if (!titleMatch && !genreMatch && !descMatch) return false;
-        }
-        return true;
-      });
-
-      if (pool.length === 0) {
-        pool = movies.filter(m => m.status === 'to_watch');
-      }
-      if (pool.length === 0) {
-        pool = movies.filter(m => m.status !== 'past');
-      }
-      if (pool.length === 0) {
-        showToast('Listede önerilecek yapım bulunamadı');
-        return;
-      }
-
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (typeof FX !== 'undefined') FX.dice(pool, pick, () => openDetailModal(pick.id));
-      else openDetailModal(pick.id);
-      showToast('🎲 Önerim: ' + pick.title);
-    }
-
-
-
-    // PWA Install Prompt
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      // İsteğe bağlı: install butonu göster
-    });
+    // PWA Install Bildirimi & Service Worker Kaydı
     window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
       showToast('SineListem ana ekrana eklendi! 🎬');
     });
-
-</script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 <script>
 /* === FX.JS === */
 // SineListem animasyon katmanı. Veriye dokunmaz; yalnızca görsel efektler.
@@ -2395,7 +2189,7 @@ const FX = (() => {
       const btn = $('.status-tab-btn.is-active', box) || $('.status-tab-btn[data-tab="to_watch"]', box);
       let pill = $('.fx-pill', box);
       if (!pill) { pill = document.createElement('div'); pill.className = 'fx-pill'; box.prepend(pill); }
-      if (!btn.offsetWidth) return;
+      if (!btn || !btn.offsetWidth) return;
       pill.style.width = btn.offsetWidth + 'px'; pill.style.height = btn.offsetHeight + 'px';
       pill.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
       pill.dataset.tab = btn.dataset.tab;
@@ -2518,7 +2312,7 @@ const FX = (() => {
       setTimeout(() => box.remove(), 600);
     }, { passive: true });
     // listede sağa/sola kaydır → sekme değiştir
-    const order = ['to_watch', 'watched', 'dropped', 'favorites'];
+    const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
     const main = $('main');
     let sx = null, sy = 0;
     main.addEventListener('touchstart', e => {
