@@ -305,6 +305,8 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 @keyframes fxStar { from { opacity: 0; scale: 0; rotate: -140deg; } }
 @keyframes fxStarLit { 45% { transform: scale(1.5) rotate(25deg); } }
 .fx-selected svg { animation: fxTab .55s var(--spring); }
+.fx-spark { position: fixed; width: 6px; height: 6px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 8px rgba(251,191,36,.8); pointer-events: none; z-index: 95; animation: fxSpark .52s cubic-bezier(.2,.8,.3,1) forwards; }
+@keyframes fxSpark { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0); } }
 
 /* efektler */
 /* efektler */
@@ -666,7 +668,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-3 flex-1 min-w-0">
           <div id="modal-poster-wrap" class="hidden w-20 h-28 sm:w-24 sm:h-36 rounded-2xl overflow-hidden bg-slate-800/80 border border-slate-700/70 shrink-0 shadow-lg">
-            <img id="modal-poster" src="" alt="" class="w-full h-full object-cover">
+            <img id="modal-poster" src="" alt="" class="w-full h-full object-cover transition-opacity duration-300 opacity-0">
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center space-x-2 mb-1.5 flex-wrap">
@@ -1160,7 +1162,6 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const item = movies.find(m => m.id === id);
       if (!item) return;
       item.favorite = !item.favorite;
-      if (typeof FX !== 'undefined') FX.favorite(id, item.favorite);
       saveData();
       renderApp();
       updateBadgeCounts();
@@ -1170,6 +1171,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (selectedMovieId === id) {
         updateModalFavButton(item.favorite);
       }
+      if (typeof FX !== 'undefined') FX.favorite(id, item.favorite);
     }
 
     function toggleFavoriteFromModal() {
@@ -1343,7 +1345,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
         // Favorite Star Button on Card
         let favBtnHtml = `
-          <button onclick="event.stopPropagation(); toggleFavorite(${Number(item.id)})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
+          <button data-favid="${Number(item.id)}" onclick="event.stopPropagation(); toggleFavorite(${Number(item.id)})" class="p-1.5 -mr-1 -mt-0.5 rounded-xl hover:bg-amber-500/10 active:scale-75 transition-all duration-150" title="${isFav ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}">
             <svg class="w-5 h-5 ${isFav ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.6)] star-pop' : 'text-slate-500 hover:text-amber-400 fill-none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
             </svg>
@@ -1894,11 +1896,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!wrap || !img) return;
       if (!url) {
         wrap.classList.add('hidden');
+        img.classList.add('opacity-0');
         img.removeAttribute('src');
         return;
       }
+      img.classList.add('opacity-0');
       img.onerror = () => wrap.classList.add('hidden');
-      img.onload = () => wrap.classList.remove('hidden');
+      img.onload = () => { wrap.classList.remove('hidden'); img.classList.remove('opacity-0'); };
       img.alt = title + ' afişi';
       img.src = url;
       wrap.classList.remove('hidden');
@@ -2145,29 +2149,46 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
     }
 
+    function closeModalAnimated(id, afterFn) {
+      const el = document.getElementById(id);
+      if (!el || el.classList.contains('hidden')) {
+        if (afterFn) afterFn();
+        updateBodyScrollLock();
+        return;
+      }
+      if (el.classList.contains('closing')) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        el.classList.add('hidden');
+        if (afterFn) afterFn();
+        updateBodyScrollLock();
+        return;
+      }
+      el.classList.add('closing');
+      setTimeout(() => {
+        el.classList.remove('closing');
+        el.classList.add('hidden');
+        if (el.firstElementChild) el.firstElementChild.style.transform = '';
+        if (afterFn) afterFn();
+        updateBodyScrollLock();
+      }, 220);
+    }
+
     function closeDetailModal(event) {
       if (event) event.stopPropagation();
-      document.getElementById('detail-modal').classList.add('hidden');
-      selectedMovieId = null;
-      updateBodyScrollLock();
+      closeModalAnimated('detail-modal', () => { selectedMovieId = null; });
     }
 
     function closeDetailModalDirect() {
-      document.getElementById('detail-modal').classList.add('hidden');
-      selectedMovieId = null;
-      updateBodyScrollLock();
+      closeModalAnimated('detail-modal', () => { selectedMovieId = null; });
     }
 
     function closeQuickRateModal() {
-      document.getElementById('quick-rate-modal').classList.add('hidden');
-      quickRateMovieId = null;
-      updateBodyScrollLock();
+      closeModalAnimated('quick-rate-modal', () => { quickRateMovieId = null; });
     }
 
     function closeQuickRateModalDirect() {
-      document.getElementById('quick-rate-modal').classList.add('hidden');
-      quickRateMovieId = null;
-      updateBodyScrollLock();
+      closeModalAnimated('quick-rate-modal', () => { quickRateMovieId = null; });
     }
 
     // --- ADD / EDIT MOVIE MODAL ---
@@ -2207,15 +2228,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     function closeAddModal(event) {
       if (event) event.stopPropagation();
-      editingMovieId = null;
-      document.getElementById('add-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      closeModalAnimated('add-modal', () => { editingMovieId = null; });
     }
 
     function closeAddModalDirect() {
-      editingMovieId = null;
-      document.getElementById('add-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      closeModalAnimated('add-modal', () => { editingMovieId = null; });
     }
 
     function submitNewMovie() {
@@ -2362,13 +2379,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     function closeStatsModal(event) {
       if (event) event.stopPropagation();
-      document.getElementById('stats-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      closeModalAnimated('stats-modal');
     }
 
     function closeStatsModalDirect() {
-      document.getElementById('stats-modal').classList.add('hidden');
-      updateBodyScrollLock();
+      closeModalAnimated('stats-modal');
     }
 
     function exportData() {
@@ -2952,7 +2967,33 @@ const FX = (() => {
     el.classList.add('fx-out');
     setTimeout(done, 380);
   }
-  function favorite(id, on) { buzz(on ? 25 : 10); }
+  function favorite(id, on) {
+    buzz(on ? 25 : 10);
+    if (calm) return;
+    const targets = [];
+    const cardBtn = $(`[data-favid="${Number(id)}"]`);
+    if (cardBtn) targets.push(cardBtn);
+    const modalBtn = $('#modal-fav-btn');
+    if (modalBtn && !$('#detail-modal')?.classList.contains('hidden')) targets.push(modalBtn);
+    targets.forEach(btn => {
+      const svg = $('svg', btn);
+      if (svg) replay(svg, 'fx-tabpop');
+      if (!on) return;
+      const r = btn.getBoundingClientRect();
+      if (!r.width) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + Math.random() * 0.35;
+        const d = 20 + Math.random() * 14;
+        const sp = make('fx-spark', document.body, 'span');
+        sp.style.left = (cx - 3) + 'px';
+        sp.style.top = (cy - 3) + 'px';
+        sp.style.setProperty('--sx', (Math.cos(a) * d).toFixed(1) + 'px');
+        sp.style.setProperty('--sy', (Math.sin(a) * d).toFixed(1) + 'px');
+        setTimeout(() => sp.remove(), 540);
+      }
+    });
+  }
 
   // ---------- zar: kayan isimler ----------
   let rolling = false;
