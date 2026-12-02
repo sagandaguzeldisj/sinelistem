@@ -415,7 +415,14 @@ button[onclick="openStatsModal()"]:hover svg, button[onclick="openStatsModal()"]
 @media (min-width: 1280px) { .fx-top { bottom: 28px; right: 28px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-iteration-count: 1 !important; animation-delay: 0s !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .fx-splash { display: none !important; }
 }
 main { overflow-x: clip; }  /* kayma animasyonu yatay kaydırma yaratmasın */
 
@@ -1109,6 +1116,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const item = movies.find(m => m.id === id);
       if (!item) return;
       item.favorite = !item.favorite;
+      if (typeof FX !== 'undefined') FX.favorite(id, item.favorite);
       saveData();
       renderApp();
       updateBadgeCounts();
@@ -1192,6 +1200,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (filtered.length === 0) {
         listContainer.innerHTML = '';
         emptyState.classList.remove('hidden');
+        if (typeof FX !== 'undefined') FX.rendered(false);
         return;
       }
 
@@ -1312,6 +1321,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
 
       listContainer.innerHTML = html;
+      // Animasyon katmanı yalnızca görünümü etkiler; film verisine dokunmaz.
+      if (typeof FX !== 'undefined') FX.rendered(true);
     }
 
     // --- CATEGORY GRID TOGGLE ---
@@ -1335,6 +1346,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // --- TAB SWITCHING ---
     function setStatusTab(tab) {
       currentStatusTab = tab;
+      if (typeof FX !== 'undefined') FX.tab(tab);
       
       // Update Tab Styles
       document.querySelectorAll('.status-tab-btn').forEach(btn => {
@@ -1441,7 +1453,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
 
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      openDetailModal(pick.id);
+      if (typeof FX !== 'undefined') FX.dice(pool, pick, () => openDetailModal(pick.id));
+      else openDetailModal(pick.id);
       showToast('🎲 Önerim: ' + pick.title);
     }
 
@@ -2325,7 +2338,8 @@ function pickRandomMovieNow() {
       }
 
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      openDetailModal(pick.id);
+      if (typeof FX !== 'undefined') FX.dice(pool, pick, () => openDetailModal(pick.id));
+      else openDetailModal(pick.id);
       showToast('🎲 Önerim: ' + pick.title);
     }
 
@@ -2504,7 +2518,7 @@ const FX = (() => {
       setTimeout(() => box.remove(), 600);
     }, { passive: true });
     // listede sağa/sola kaydır → sekme değiştir
-    const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
+    const order = ['to_watch', 'watched', 'dropped', 'favorites'];
     const main = $('main');
     let sx = null, sy = 0;
     main.addEventListener('touchstart', e => {
@@ -2564,6 +2578,14 @@ const FX = (() => {
   splash();
   return { init, rendered, favorite, cardOut, dice, countUp, setBadge, progress, tab };
 })();
+
+// Uygulama DOM'u hazır olduktan sonra animasyonları başlat.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { FX.init(); FX.rendered(true); }, { once: true });
+} else {
+  FX.init();
+  FX.rendered(true);
+}
 
 </script>
 </body>

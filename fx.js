@@ -156,7 +156,7 @@ const FX = (() => {
       setTimeout(() => box.remove(), 600);
     }, { passive: true });
     // listede sağa/sola kaydır → sekme değiştir
-    const order = ['to_watch', 'watched', 'dropped', 'favorites', 'past'];
+    const order = ['to_watch', 'watched', 'dropped', 'favorites'];
     const main = $('main');
     let sx = null, sy = 0;
     main.addEventListener('touchstart', e => {
@@ -216,3 +216,12 @@ const FX = (() => {
   splash();
   return { init, rendered, favorite, cardOut, dice, countUp, setBadge, progress, tab };
 })();
+
+// Uygulama DOM'u hazır olduktan sonra animasyonları başlat.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { FX.init(); FX.rendered(true); }, { once: true });
+} else {
+  FX.init();
+  FX.rendered(true);
+}
+
