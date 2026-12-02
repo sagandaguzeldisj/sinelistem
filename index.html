@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>SineListem • 432 Film, Dizi & Belgesel</title>
+  <title>SineListem • Film, Dizi & Belgesel</title>
   
   <!-- iOS PWA Meta Tags -->
     <meta property="og:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-  <meta property="og:title" content="SineListem • 432 Film, Dizi & Belgesel">
-  <meta property="og:description" content="Kişisel film ve dizi listem - 432 yapım">
+  <meta property="og:title" content="SineListem • Film, Dizi & Belgesel">
+  <meta property="og:description" content="Kişisel film, dizi ve belgesel takip arşivim">
   <meta property="og:url" content="https://sagandaguzeldisj.github.io/sinelistem/">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
@@ -608,7 +608,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <select id="sort-select" onchange="handleSortChange(this.value)" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold cursor-pointer">
             <option value="imdb-desc" selected>⭐ IMDb (En Yüksek)</option>
             <option value="imdb-asc">⭐ IMDb (En Düşük)</option>
-            <option value="id-asc">🔢 Eklenme Sırası (1-432)</option>
+            <option value="id-asc">🔢 Eklenme Sırası</option>
             <option value="rating-desc">🌟 Verdiğim Puan (En Çok)</option>
             <option value="title-asc">🔤 İsim (A - Z)</option>
             <option value="title-desc">🔤 İsim (Z - A)</option>
@@ -946,8 +946,9 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div class="space-y-2 pt-2 border-t border-slate-800">
           <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">☁️ Otomatik Eşitleme</label>
           <input id="sync-url" type="url" autocapitalize="off" autocorrect="off" placeholder="Proje adresi (https://xxxx.supabase.co)" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
-          <input id="sync-key" type="text" autocapitalize="off" autocorrect="off" placeholder="Anon (public) anahtar" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <input id="sync-key" type="text" autocapitalize="off" autocorrect="off" placeholder="Publishable (sb_publishable_...) anahtar" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
           <input id="sync-code" type="text" autocapitalize="off" autocorrect="off" placeholder="Eşitleme kodu (iki cihazda aynı olsun)" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <button onclick="generateSyncCode()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30 transition">🔑 Yeni gizli kod üret</button>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="saveSyncSettings()" class="py-2.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet ve Eşitle</button>
             <button onclick="clearSyncSettings()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition">Eşitlemeyi Kapat</button>
@@ -1785,8 +1786,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     // --- OTOMATİK BULUT EŞİTLEME (Supabase REST) ---
-    // İsteğe bağlı: değerleri doğrudan buraya yazarsan cihazlarda tek tek girmen gerekmez.
-    const SYNC_DEFAULT = { url: 'https://eiqjjctqvieeedzzjwqq.supabase.co', key: 'sb_publishable_4wHavW6pXmEWQOPRdiA0Gw_oYLKE1an', code: 'sine-fdxmavon23dupmyha1a7' };
+    // Adres, anahtar ve kod koda yazılmaz; Ayarlar'dan her cihazda bir kez girilir.
+    const SYNC_DEFAULT = { url: '', key: '', code: '' };
     const SYNC_CFG_KEY = 'sinelistem_sync_cfg';
     const TOMB_KEY = 'sinelistem_tombs';
     const DEFAULT_IDS = new Set(INITIAL_MOVIES.map(m => m.id));
@@ -1854,6 +1855,18 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
       lastPushedBody = null;
       syncNow(true);
+    }
+
+    function generateSyncCode() {
+      const cur = document.getElementById('sync-code').value.trim();
+      if (cur && !confirm('Mevcut kod yerine yeni bir kod üretilecek. Diğer cihazlarda da bu yeni kodu girmen gerekir. Devam?')) return;
+      const a = new Uint8Array(24);
+      crypto.getRandomValues(a);
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let code = 'sine-';
+      a.forEach(n => { code += chars[n % chars.length]; });
+      document.getElementById('sync-code').value = code;
+      setSyncStatus('Yeni kod üretildi. Kopyalayıp sakla, sonra "Kaydet ve Eşitle"ye bas.');
     }
 
     function clearSyncSettings() {
@@ -1945,25 +1958,27 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (cfg.key.indexOf('eyJ') === 0) headers['Authorization'] = 'Bearer ' + cfg.key; // eski (JWT) anahtarlar için; yeni sb_publishable_ anahtarlarında gerekmez
       try {
         stampLegacy();
-        const r = await fetch(cfg.url + '/rest/v1/sinelistem?id=eq.' + encodeURIComponent(cfg.code) + '&select=data', { headers: headers });
-        if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 404 ? ' (tablo bulunamadı)' : ''));
-        const rows = await r.json();
+        const jsonHeaders = Object.assign({ 'Content-Type': 'application/json' }, headers);
+        const r = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_get', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ p_code: cfg.code }) });
+        if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 404 ? ' (supabase-kurulum.sql çalıştırılmamış olabilir)' : ''));
+        const remote = await r.json();
+        const hasRemote = !!remote && typeof remote === 'object';
         let changed = false;
-        if (Array.isArray(rows) && rows.length) {
+        if (hasRemote) {
           suppressTs = true;
           try {
-            changed = mergeRemote(rows[0].data);
+            changed = mergeRemote(remote);
             if (changed) { saveDataLocalOnly(); }
           } finally { suppressTs = false; }
         }
         if (changed) { renderApp(); }
         const doc = buildSyncDoc();
         const body = JSON.stringify(doc);
-        if (!Array.isArray(rows) || !rows.length || changed || body !== lastPushedBody) {
-          const p = await fetch(cfg.url + '/rest/v1/sinelistem', {
+        if (!hasRemote || changed || body !== lastPushedBody) {
+          const p = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_put', {
             method: 'POST',
-            headers: Object.assign({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }, headers),
-            body: JSON.stringify({ id: cfg.code, data: doc, updated_at: new Date().toISOString() })
+            headers: jsonHeaders,
+            body: JSON.stringify({ p_code: cfg.code, p_data: doc })
           });
           if (!p.ok) throw new Error('Kaydedilemedi: ' + p.status);
           lastPushedBody = body;

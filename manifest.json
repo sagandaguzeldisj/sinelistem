@@ -1,7 +1,7 @@
 {
   "name": "SineListem",
   "short_name": "SineListem",
-  "description": "432 film, dizi ve belgesel takip arşivi.",
+  "description": "Film, dizi ve belgesel takip arşivi.",
   "start_url": "./",
   "scope": "./",
   "id": "./",
@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "./splash-empty.png",
+      "src": "./icon-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

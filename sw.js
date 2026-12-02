@@ -1,10 +1,11 @@
-const CACHE_NAME = 'sinelistem-v6';
+const CACHE_NAME = 'sinelistem-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-512.png',
-  './icon-192.png'
+  './icon-192.png',
+  './icon-maskable.png'
 ];
 
 self.addEventListener('install', event => {
