@@ -482,6 +482,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
             <svg class="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
             Kategoriler
           </span>
+          <button type="button" onclick="addCustomTag()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-0.5 transition mr-2">+ Etiket</button>
           <button onclick="toggleCategories()" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-0.5 transition">
             <span id="category-toggle-text">Küçült</span>
             <svg id="category-toggle-icon" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
@@ -528,6 +529,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
             ❤️ Romantik
           </button>
           </div>
+          <div id="custom-tags-row" class="hidden flex items-center gap-1.5 flex-wrap pt-1.5"></div>
         </div>
       </div>
 
@@ -536,15 +538,19 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div class="flex items-center gap-1.5 flex-wrap">
           <span id="list-status-text" class="text-slate-400 font-semibold mr-1">Gösterilen: 432 yapım</span>
           <button type="button" onclick="toggleQuickFilter('imdb8')" data-qfilter="imdb8" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⭐ 8.0+</button>
+          <button type="button" onclick="toggleQuickFilter('short100')" data-qfilter="short100" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⏱️ ≤100 dk</button>
           <button type="button" onclick="toggleQuickFilter('rated')" data-qfilter="rated" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🌟 Puanlı</button>
           <button type="button" onclick="toggleQuickFilter('noted')" data-qfilter="noted" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📝 Notlu</button>
         </div>
         
         <div class="flex items-center space-x-1.5 ml-auto">
-          <span class="text-slate-500 text-[11px] font-medium">Sırala:</span>
+          <button type="button" id="view-mode-btn" onclick="toggleViewMode()" title="Görünüm Değiştir (Kart / Kompakt Liste)" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☰ Liste</button>
+          <button type="button" id="bulk-mode-btn" onclick="toggleBulkMode()" title="Toplu Seçim Modu" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☑️ Seç</button>
+          <span class="text-slate-500 text-[11px] font-medium hidden sm:inline">Sırala:</span>
           <select id="sort-select" onchange="handleSortChange(this.value)" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold cursor-pointer">
             <option value="imdb-desc" selected>⭐ IMDb (En Yüksek)</option>
             <option value="imdb-asc">⭐ IMDb (En Düşük)</option>
+            <option value="watched-desc">🕒 Son İzlediklerim</option>
             <option value="id-asc">🔢 Eklenme Sırası</option>
             <option value="rating-desc">🌟 Verdiğim Puan (En Çok)</option>
             <option value="title-asc">🔤 İsim (A - Z)</option>
@@ -581,6 +587,16 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
 
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast-container" class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- BULK SELECTION ACTION BAR -->
+  <div id="bulk-bar" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-lg bg-slate-900/95 border border-indigo-500/50 rounded-2xl px-3.5 py-2.5 shadow-2xl backdrop-blur-md flex items-center justify-between gap-2">
+    <span id="bulk-count" class="text-xs font-extrabold text-indigo-200">0 seçili</span>
+    <div class="flex items-center gap-1.5">
+      <button type="button" onclick="applyBulkAction('watched')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold transition active:scale-95">✓ İzlendi</button>
+      <button type="button" onclick="applyBulkAction('favorite')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold transition active:scale-95">⭐ Favori</button>
+      <button type="button" onclick="toggleBulkMode()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">Kapat</button>
+    </div>
+  </div>
 
   <!-- BOTTOM FIXED NAVIGATION (4 Main Tabs: İzleyeceklerim, İzlediklerim, Yarıda Kalanlar, Favoriler) -->
   <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom md:hidden">
@@ -714,6 +730,15 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <span>Sayfasına Git</span>
         </a>
       </div>
+      <button id="modal-reroll-btn" type="button" onclick="pickRandomMovie(true)" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+        <span>🎲 Beğenmedim, Başka Öner</span>
+      </button>
+
+      <!-- CUSTOM COLLECTION TAGS ON THIS MOVIE -->
+      <div id="modal-custom-tags-wrap" class="hidden space-y-1.5">
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Özel Koleksiyonlarım</label>
+        <div id="modal-custom-tags-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
 
       <!-- STATUS & RATING ACTIONS -->
       <div class="space-y-3 pt-1">
@@ -774,6 +799,12 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <button onclick="deleteMovieFromModal()" title="Listeden Sil" class="w-11 py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 flex items-center justify-center active:scale-95 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
           </button>
+        </div>
+
+        <!-- SIMILAR UNWATCHED RECOMMENDATIONS -->
+        <div id="modal-similar-wrap" class="hidden pt-2 border-t border-slate-800 space-y-2">
+          <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">✨ Buna Benzer İzleyeceklerin</label>
+          <div id="modal-similar-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
 
       </div>
@@ -903,6 +934,10 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <span id="stat-dropped" class="text-sm font-black text-amber-300">0</span>
         </div>
       </div>
+      <div class="bg-slate-950 p-2.5 rounded-2xl border border-slate-800 text-center">
+        <span class="text-[10px] text-slate-400 font-bold uppercase block">Bu Ay / Bu Yıl İzlenen</span>
+        <span id="stat-month-year" class="text-sm font-black text-emerald-300">0 bu ay • 0 bu yıl</span>
+      </div>
       <div id="stat-top-tags" class="hidden bg-slate-950/70 p-3 rounded-2xl border border-slate-800 space-y-1.5">
         <span class="text-[10px] text-slate-400 font-bold uppercase block">En Çok İzlenen Türler</span>
         <div id="stat-top-tags-list" class="flex flex-wrap gap-1.5"></div>
@@ -980,18 +1015,28 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let selectedMovieId = null;
     let quickRateMovieId = null;
     let categoriesExpanded = true;
-    let quickFilters = { imdb8: false, rated: false, noted: false };
+    let quickFilters = { imdb8: false, short100: false, rated: false, noted: false };
     let renderLimit = 48;
     let loadMoreIO = null;
+    let viewMode = 'card';
+    let bulkMode = false;
+    let bulkSelectedIds = new Set();
+    const VIEW_MODE_KEY = 'sinelistem_view_mode';
+    const CUSTOM_TAGS_KEY = 'sinelistem_custom_tags';
+    const LAST_BACKUP_KEY = 'sinelistem_last_backup';
 
     // --- INITIALIZATION ---
     function initApp() {
+      try { viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'compact' ? 'compact' : 'card'; } catch (e) {}
+      updateViewModeUI();
       loadData();
       seedPastMovies();
+      renderCustomTags();
       renderApp();
       updateBadgeCounts();
       renderSyncSettings();
       syncNow();
+      checkBackupReminder();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
       window.addEventListener('online', () => syncNow());
     }
@@ -1035,6 +1080,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
               if (u.favorite !== undefined) {
                 m.favorite = u.favorite;
               }
+              if (u.watchedAt) m.watchedAt = u.watchedAt;
               if (u.ts) m.ts = u.ts;
             }
           });
@@ -1180,6 +1226,10 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
         // Quick filters
         if (quickFilters.imdb8 && (!m.imdb || Number(m.imdb) < 8)) return false;
+        if (quickFilters.short100) {
+          const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
+          if (!dm || Number(dm[1]) > 100) return false;
+        }
         if (quickFilters.rated && (!m.rating || Number(m.rating) <= 0)) return false;
         if (quickFilters.noted && (!m.userNote || !m.userNote.trim())) return false;
 
@@ -1190,6 +1240,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       filtered.sort((a, b) => {
         if (currentSort === 'imdb-desc') return (b.imdb || 0) - (a.imdb || 0);
         if (currentSort === 'imdb-asc') return (a.imdb || 0) - (b.imdb || 0);
+        if (currentSort === 'watched-desc') return (b.watchedAt || b.ts || 0) - (a.watchedAt || a.ts || 0);
         if (currentSort === 'id-asc') return a.id - b.id;
         if (currentSort === 'rating-desc') return (b.rating || 0) - (a.rating || 0);
         if (currentSort === 'title-asc') return a.title.localeCompare(b.title, 'tr');
@@ -1299,40 +1350,63 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           </button>
         `;
 
-        html += `
-          <div data-card="${Number(item.id)}" onclick="openDetailModal(${Number(item.id)})" ${enterDelay} class="group movie-card ${enterClass} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 text-xs text-slate-400 font-semibold mb-1.5 flex-wrap">
-                  <span class="text-slate-300">${typePill} ${escapeHtml(item.type)}</span>
-                  <span>•</span>
-                  <span>${escapeHtml(item.duration || 'Belirsiz')}</span>
-                  ${imdbBadge}
-                  <span class="text-slate-400 font-mono text-[11px]">#${Number(item.id)}</span>
-                </div>
-                <!-- MOVIE TITLE -->
-                <h3 class="font-extrabold text-[15px] sm:text-base text-white tracking-tight leading-snug">${escapeHtml(item.title)}</h3>
-                <!-- CARD DESCRIPTION (2 lines) -->
-                <p class="text-xs text-slate-300 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(item.desc || item.genre)}</p>
+        const isSelected = bulkMode && bulkSelectedIds.has(item.id);
+        const cardClick = bulkMode ? `toggleBulkSelect(${Number(item.id)})` : `openDetailModal(${Number(item.id)})`;
+        const selRing = isSelected ? 'ring-2 ring-indigo-500 bg-indigo-950/30' : '';
+
+        if (viewMode === 'compact') {
+          html += `
+            <div data-card="${Number(item.id)}" onclick="${cardClick}" ${enterDelay} class="group movie-card ${enterClass} ${selRing} rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                ${bulkMode ? `<span class="w-4 h-4 rounded flex items-center justify-center text-[10px] font-black border shrink-0 ${isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-slate-600 text-transparent'}">✓</span>` : ''}
+                <span class="text-sm shrink-0">${typePill}</span>
+                <span class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(item.title)}</span>
+                ${imdbBadge}
+                <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">${escapeHtml(item.duration || '')}</span>
               </div>
-              <div class="flex flex-col items-end justify-between self-stretch shrink-0 pt-0.5 gap-2">
-                <div class="flex items-center gap-1">
-                  ${favBtnHtml}
-                </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${favBtnHtml}
                 ${actionBtn}
               </div>
             </div>
-            <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
-              <div class="flex flex-wrap gap-1.5">
-                ${tagsHtml}
+          `;
+        } else {
+          html += `
+            <div data-card="${Number(item.id)}" onclick="${cardClick}" ${enterDelay} class="group movie-card ${enterClass} ${selRing} h-full rounded-2xl p-4 flex flex-col justify-between cursor-pointer">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 text-xs text-slate-400 font-semibold mb-1.5 flex-wrap">
+                    ${bulkMode ? `<span class="w-4 h-4 rounded flex items-center justify-center text-[10px] font-black border ${isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-slate-600 text-transparent'}">✓</span>` : ''}
+                    <span class="text-slate-300">${typePill} ${escapeHtml(item.type)}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(item.duration || 'Belirsiz')}</span>
+                    ${imdbBadge}
+                    <span class="text-slate-400 font-mono text-[11px]">#${Number(item.id)}</span>
+                  </div>
+                  <!-- MOVIE TITLE -->
+                  <h3 class="font-extrabold text-[15px] sm:text-base text-white tracking-tight leading-snug">${escapeHtml(item.title)}</h3>
+                  <!-- CARD DESCRIPTION (2 lines) -->
+                  <p class="text-xs text-slate-300 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(item.desc || item.genre)}</p>
+                </div>
+                <div class="flex flex-col items-end justify-between self-stretch shrink-0 pt-0.5 gap-2">
+                  <div class="flex items-center gap-1">
+                    ${favBtnHtml}
+                  </div>
+                  ${actionBtn}
+                </div>
               </div>
-              <span class="text-xs text-indigo-400 group-hover:text-indigo-300 font-bold flex items-center gap-1 transition-colors">
-                Detay & Konu
-                <svg class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
-              </span>
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800">
+                <div class="flex flex-wrap gap-1.5">
+                  ${tagsHtml}
+                </div>
+                <span class="text-xs text-indigo-400 group-hover:text-indigo-300 font-bold flex items-center gap-1 transition-colors">
+                  Detay & Konu
+                  <svg class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </span>
+              </div>
             </div>
-          </div>
-        `;
+          `;
+        }
       }
 
       listContainer.innerHTML = html;
@@ -1369,6 +1443,138 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           : 'qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95';
       });
       renderApp();
+    }
+
+    function updateViewModeUI() {
+      const btn = document.getElementById('view-mode-btn');
+      const list = document.getElementById('movie-list');
+      if (btn) btn.textContent = viewMode === 'compact' ? '⊞ Kart' : '☰ Liste';
+      if (list) {
+        list.className = viewMode === 'compact'
+          ? 'grid grid-cols-1 md:grid-cols-2 gap-2'
+          : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 md:gap-4';
+      }
+    }
+
+    function toggleViewMode() {
+      viewMode = viewMode === 'compact' ? 'card' : 'compact';
+      try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) {}
+      updateViewModeUI();
+      renderApp();
+    }
+
+    function toggleBulkMode() {
+      bulkMode = !bulkMode;
+      if (!bulkMode) bulkSelectedIds.clear();
+      const btn = document.getElementById('bulk-mode-btn');
+      if (btn) {
+        btn.className = bulkMode
+          ? 'px-2 py-1 rounded-xl text-[11px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/60 transition active:scale-95'
+          : 'px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95';
+      }
+      updateBulkBar();
+      renderApp();
+    }
+
+    function toggleBulkSelect(id) {
+      if (bulkSelectedIds.has(id)) bulkSelectedIds.delete(id);
+      else bulkSelectedIds.add(id);
+      updateBulkBar();
+      renderApp();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-bar');
+      const cnt = document.getElementById('bulk-count');
+      if (!bar || !cnt) return;
+      if (bulkMode) {
+        cnt.textContent = bulkSelectedIds.size + ' seçili';
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function applyBulkAction(action) {
+      if (bulkSelectedIds.size === 0) {
+        showToast('Önce en az 1 yapım seç');
+        return;
+      }
+      let count = 0;
+      movies.forEach(m => {
+        if (!bulkSelectedIds.has(m.id)) return;
+        if (action === 'watched' && m.status !== 'past') {
+          m.status = 'watched';
+          setWatchedAt(m, 'watched');
+          count++;
+        } else if (action === 'favorite') {
+          m.favorite = true;
+          count++;
+        }
+      });
+      bulkSelectedIds.clear();
+      bulkMode = false;
+      const btn = document.getElementById('bulk-mode-btn');
+      if (btn) btn.className = 'px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95';
+      updateBulkBar();
+      saveData();
+      renderApp();
+      showToast(action === 'watched' ? `✓ ${count} yapım izlendi yapıldı` : `⭐ ${count} yapım favorilere eklendi`);
+    }
+
+    function getCustomTags() {
+      try { return JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function saveCustomTags(arr) {
+      try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+    function addCustomTag() {
+      const name = (prompt('Yeni koleksiyon / etiket adı (ör. Rewatch, Hafta Sonu):') || '').trim();
+      if (!name) return;
+      const list = getCustomTags();
+      if (!list.some(t => t.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) {
+        list.push(name);
+        saveCustomTags(list);
+      }
+      renderCustomTags();
+      showToast('🏷️ "' + name + '" etiketi eklendi');
+    }
+    function removeCustomTag(name) {
+      if (!confirm(`"${name}" özel etiketi listeden kaldırılsın mı?`)) return;
+      const list = getCustomTags().filter(t => t !== name);
+      saveCustomTags(list);
+      if (currentTagFilter === name) setTagFilter('all');
+      renderCustomTags();
+    }
+    function renderCustomTags() {
+      const row = document.getElementById('custom-tags-row');
+      if (!row) return;
+      const list = getCustomTags();
+      row.innerHTML = '';
+      if (!list.length) {
+        row.classList.add('hidden');
+        return;
+      }
+      row.classList.remove('hidden');
+      list.forEach(tag => {
+        const wrap = document.createElement('div');
+        wrap.className = 'inline-flex items-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 overflow-hidden';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.tag = tag;
+        btn.className = 'tag-btn h-7 px-2.5 text-[11px] font-bold text-emerald-300 hover:text-white transition';
+        btn.textContent = '🏷️ ' + tag;
+        btn.onclick = () => setTagFilter(tag);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'h-7 px-1.5 text-[10px] font-bold text-emerald-400/70 hover:text-rose-400 transition';
+        del.textContent = '×';
+        del.title = 'Etiketi sil';
+        del.onclick = (e) => { e.stopPropagation(); removeCustomTag(tag); };
+        wrap.appendChild(btn);
+        wrap.appendChild(del);
+        row.appendChild(wrap);
+      });
     }
 
     // --- CATEGORY GRID TOGGLE ---
@@ -1479,7 +1685,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     // --- DETAIL MODAL ---
-    function pickRandomMovie() {
+    function pickRandomMovie(fromReroll) {
       const targetTab = (currentStatusTab === 'watched' || currentStatusTab === 'past') ? 'to_watch' : currentStatusTab;
       let pool = movies.filter(m => {
         if (targetTab === 'favorites') {
@@ -1500,6 +1706,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           const descMatch = m.desc && m.desc.toLocaleLowerCase('tr').includes(q);
           if (!titleMatch && !genreMatch && !descMatch) return false;
         }
+        if (quickFilters.imdb8 && (!m.imdb || Number(m.imdb) < 8)) return false;
+        if (quickFilters.short100) {
+          const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
+          if (!dm || Number(dm[1]) > 100) return false;
+        }
         return true;
       });
 
@@ -1514,16 +1725,23 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         return;
       }
 
+      if (fromReroll && selectedMovieId && pool.length > 1) {
+        pool = pool.filter(m => m.id !== selectedMovieId);
+      }
+
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (typeof FX !== 'undefined') FX.dice(pool, pick, () => openDetailModal(pick.id));
-      else openDetailModal(pick.id);
+      if (typeof FX !== 'undefined') FX.dice(pool, pick, () => openDetailModal(pick.id, true));
+      else openDetailModal(pick.id, true);
       showToast('🎲 Önerim: ' + pick.title);
     }
 
-    function openDetailModal(id) {
+    function openDetailModal(id, fromDice) {
       selectedMovieId = id;
       const item = movies.find(m => m.id === id);
       if (!item) return;
+
+      const rerollBtn = document.getElementById('modal-reroll-btn');
+      if (rerollBtn) rerollBtn.classList.toggle('hidden', !fromDice);
 
       document.getElementById('modal-id').textContent = `#${item.id}`;
       document.getElementById('modal-title').textContent = item.title;
@@ -1571,6 +1789,91 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       document.getElementById('detail-modal').classList.remove('hidden');
       updateBodyScrollLock();
       loadDetailPoster(item);
+      renderModalCustomTags(item);
+      renderModalSimilar(item);
+    }
+
+    function renderModalCustomTags(item) {
+      const wrap = document.getElementById('modal-custom-tags-wrap');
+      const listEl = document.getElementById('modal-custom-tags-list');
+      if (!wrap || !listEl) return;
+      const customTags = getCustomTags();
+      listEl.innerHTML = '';
+      if (!customTags.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      customTags.forEach(tag => {
+        const active = Array.isArray(item.tags) && item.tags.includes(tag);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition active:scale-95'
+          : 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-950 text-slate-400 border border-slate-800 hover:text-slate-200 transition active:scale-95';
+        btn.textContent = (active ? '✓ ' : '+ ') + tag;
+        btn.onclick = () => toggleMovieCustomTag(item.id, tag);
+        listEl.appendChild(btn);
+      });
+    }
+
+    function toggleMovieCustomTag(id, tag) {
+      const item = movies.find(m => m.id === id);
+      if (!item) return;
+      if (!Array.isArray(item.tags)) item.tags = [];
+      if (item.tags.includes(tag)) {
+        item.tags = item.tags.filter(t => t !== tag);
+      } else {
+        item.tags.push(tag);
+      }
+      saveData();
+      renderApp();
+      renderModalCustomTags(item);
+    }
+
+    function renderModalSimilar(item) {
+      const wrap = document.getElementById('modal-similar-wrap');
+      const listEl = document.getElementById('modal-similar-list');
+      if (!wrap || !listEl) return;
+      const itemTags = new Set(item.tags || []);
+      const scored = movies
+        .filter(m => m.id !== item.id && m.status === 'to_watch')
+        .map(m => {
+          const shared = (m.tags || []).filter(t => itemTags.has(t)).length;
+          return { m, score: shared * 10 + (m.type === item.type ? 2 : 0) + (Number(m.imdb) || 0) * 0.2 };
+        })
+        .filter(x => x.score >= 10)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4);
+
+      listEl.innerHTML = '';
+      if (!scored.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      scored.forEach(({ m }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-left p-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/40 transition flex items-center justify-between gap-2';
+        const left = document.createElement('div');
+        left.className = 'min-w-0';
+        const t = document.createElement('div');
+        t.className = 'text-xs font-bold text-slate-100 truncate';
+        t.textContent = m.title;
+        const sub = document.createElement('div');
+        sub.className = 'text-[10px] text-slate-400 truncate';
+        sub.textContent = `${m.type} • ${m.duration || ''}`;
+        left.appendChild(t);
+        left.appendChild(sub);
+        const badge = document.createElement('span');
+        badge.className = 'text-[10px] font-black text-amber-300 bg-amber-400/15 border border-amber-400/30 px-1.5 py-0.5 rounded shrink-0';
+        badge.textContent = m.imdb ? `⭐ ${m.imdb}` : '→';
+        btn.appendChild(left);
+        btn.appendChild(badge);
+        btn.onclick = () => openDetailModal(m.id);
+        listEl.appendChild(btn);
+      });
     }
 
     const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v2';
@@ -1664,12 +1967,21 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
     }
 
+    function setWatchedAt(item, newStatus) {
+      if (newStatus === 'watched') {
+        if (!item.watchedAt) item.watchedAt = Date.now();
+      } else if (newStatus === 'to_watch') {
+        delete item.watchedAt;
+      }
+    }
+
     function setModalStatus(newStatus) {
       if (!selectedMovieId) return;
       const item = movies.find(m => m.id === selectedMovieId);
       if (!item) return;
 
       item.status = newStatus;
+      setWatchedAt(item, newStatus);
       updateModalStatusButtons(newStatus);
 
       const dropWrapper = document.getElementById('modal-dropped-wrapper');
@@ -1727,6 +2039,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!item) return;
       const finish = () => {
         item.status = newStatus;
+        setWatchedAt(item, newStatus);
         saveData();
         renderApp();
       };
@@ -1752,6 +2065,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         btn.innerHTML = `<span>⭐</span><span>${r}</span>`;
         btn.onclick = () => {
           item.status = 'watched';
+          setWatchedAt(item, 'watched');
           item.rating = r;
           saveData();
           renderApp();
@@ -1769,6 +2083,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const item = movies.find(m => m.id === quickRateMovieId);
       if (item) {
         item.status = 'watched';
+        setWatchedAt(item, 'watched');
         saveData();
         renderApp();
       }
@@ -2001,6 +2316,19 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const dropEl = document.getElementById('stat-dropped');
       if (dropEl) dropEl.textContent = dropped;
 
+      const nowD = new Date();
+      const ym = nowD.getFullYear() * 12 + nowD.getMonth();
+      let monthCnt = 0, yearCnt = 0;
+      watchedList.forEach(m => {
+        const ts = m.watchedAt || m.ts;
+        if (!ts) return;
+        const d = new Date(ts);
+        if (d.getFullYear() === nowD.getFullYear()) yearCnt++;
+        if (d.getFullYear() * 12 + d.getMonth() === ym) monthCnt++;
+      });
+      const myEl = document.getElementById('stat-month-year');
+      if (myEl) myEl.textContent = `${monthCnt} bu ay • ${yearCnt} bu yıl`;
+
       const topTagsWrap = document.getElementById('stat-top-tags');
       const topTagsList = document.getElementById('stat-top-tags-list');
       if (topTagsWrap && topTagsList) {
@@ -2053,6 +2381,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       document.body.appendChild(a);
       a.click();
       a.remove();
+      try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
       setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
@@ -2110,7 +2439,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let syncAgain = false;
     let lastPushedBody = null;
 
-    const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite,
+    const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, m.watchedAt || 0,
       DEFAULT_IDS.has(m.id) ? 0 : [m.title, m.type, m.desc, m.genre, m.duration, m.imdb, m.tags]]);
     const movieKey = m => String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase();
 
@@ -2225,7 +2554,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const items = [], custom = [];
       movies.forEach(m => {
         if (DEFAULT_IDS.has(m.id)) {
-          if (m.ts) items.push({ id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite });
+          if (m.ts) items.push({ id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, watchedAt: m.watchedAt || 0 });
         } else {
           custom.push(m);
         }
@@ -2243,6 +2572,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         m.userNote = u.userNote || '';
         m.droppedTime = u.droppedTime || '';
         m.favorite = !!u.favorite;
+        if (u.watchedAt) m.watchedAt = u.watchedAt;
         m.ts = u.ts;
       };
       // silinmiş özel yapımlar
@@ -2346,7 +2676,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (!defaultIds.has(m.id)) { custom.push(m); return; }
         const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite;
         if (touched) {
-          items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite });
+          items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, watchedAt: m.watchedAt || 0 });
         }
       });
       return JSON.stringify({ sinelistem: 1, items: items, custom: custom });
@@ -2362,6 +2692,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (u.droppedTime) m.droppedTime = u.droppedTime;
         if (u.userNote) m.userNote = u.userNote;
         if (u.favorite !== undefined) m.favorite = u.favorite;
+        if (u.watchedAt) m.watchedAt = u.watchedAt;
       };
       const mergeById = u => {
         const m = movies.find(x => x.id === u.id);
@@ -2396,6 +2727,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const code = buildTransferCode();
       const box = document.getElementById('transfer-box');
       box.value = code;
+      try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
       const fallback = () => {
         box.focus(); box.select(); box.setSelectionRange(0, code.length);
         let ok = false;
@@ -2487,6 +2819,20 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (input) { input.focus(); input.select(); }
       }
     });
+
+    function checkBackupReminder() {
+      try {
+        if (getSyncCfg()) return;
+        if (sessionStorage.getItem('sinelistem_backup_reminded')) return;
+        const hasActivity = movies.some(m => m.status !== 'to_watch' || m.rating > 0 || m.favorite || m.userNote);
+        if (!hasActivity) return;
+        const last = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
+        if (!last || (Date.now() - last) > 30 * 24 * 60 * 60 * 1000) {
+          sessionStorage.setItem('sinelistem_backup_reminded', '1');
+          setTimeout(() => showToast('💾 Ayarlar’dan yedek almayı unutma!', 'Yedekle', openStatsModal), 3500);
+        }
+      } catch (e) {}
+    }
 
     // Start App
     window.addEventListener('DOMContentLoaded', initApp);
