@@ -2334,7 +2334,7 @@ function pickRandomMovieNow() {
 // SineListem animasyon katmanı. Veriye dokunmaz; yalnızca görsel efektler.
 const FX = (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const $ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ua = navigator.userAgent;
   const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -2373,7 +2373,7 @@ const FX = (() => {
     });
   }
   function markTab(tab) {
-    $('.status-tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
+    $$('.status-tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
     movePills();
   }
   function tab(name, dir) {
@@ -2381,7 +2381,7 @@ const FX = (() => {
     const list = $('#movie-list');
     list.style.setProperty('--from', (dir || 1) * 48 + 'px');
     replay(list, 'fx-slide');
-    $(`.status-tab-btn[data-tab="${name}"]`).forEach(b => replay(b, 'fx-tabpop'));
+    $$(`.status-tab-btn[data-tab="${name}"]`).forEach(b => replay(b, 'fx-tabpop'));
   }
 
   // ---------- liste ----------
@@ -2402,7 +2402,7 @@ const FX = (() => {
         c.addEventListener('animationend', () => { c.classList.remove('fx-reveal'); c.style.animationDelay = ''; }, { once: true });
       });
     }, { rootMargin: '0px 0px -4% 0px' });
-    $('#movie-list .movie-card').slice(16).forEach(c => { c.classList.add('fx-wait'); io.observe(c); });
+    $$('#movie-list .movie-card').slice(16).forEach(c => { c.classList.add('fx-wait'); io.observe(c); });
   }
   function cardOut(id, done) {
     const el = $(`[data-card="${Number(id)}"]`);
