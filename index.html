@@ -1461,11 +1461,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       loadDetailPoster(item);
     }
 
-    const POSTER_CACHE_KEY = 'sinelistem_poster_cache';
+    const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v2';
     function getPosterCache() {
       try { return JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}'); } catch (e) { return {}; }
     }
     function setPosterCache(id, url) {
+      if (!url) return;
       try {
         const c = getPosterCache();
         c[String(id)] = url;
@@ -1489,7 +1490,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
     async function fetchWikiThumb(query) {
       const u = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(query) + '&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*';
+        encodeURIComponent(query) + '&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&format=json&origin=*';
       const r = await fetch(u);
       if (!r.ok) return '';
       const d = await r.json();
@@ -1501,8 +1502,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     async function loadDetailPoster(item) {
       showModalPoster('', '');
       const cache = getPosterCache();
-      if (Object.prototype.hasOwnProperty.call(cache, String(item.id))) {
-        if (cache[String(item.id)] && selectedMovieId === item.id) {
+      if (cache[String(item.id)]) {
+        if (selectedMovieId === item.id) {
           showModalPoster(cache[String(item.id)], item.title);
         }
         return;
