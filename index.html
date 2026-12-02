@@ -637,7 +637,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-3 flex-1 min-w-0">
           <div id="modal-poster-wrap" class="hidden w-20 h-28 sm:w-24 sm:h-36 rounded-2xl overflow-hidden bg-slate-800/80 border border-slate-700/70 shrink-0 shadow-lg">
-            <img id="modal-poster" src="" alt="" class="w-full h-full object-cover" loading="lazy">
+            <img id="modal-poster" src="" alt="" class="w-full h-full object-cover">
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center space-x-2 mb-1.5 flex-wrap">
@@ -1485,6 +1485,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       img.onload = () => wrap.classList.remove('hidden');
       img.alt = title + ' afişi';
       img.src = url;
+      wrap.classList.remove('hidden');
     }
     async function fetchWikiThumb(query) {
       const u = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
