@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org;">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SineListem">
@@ -633,25 +633,30 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <!-- Drag pill -->
       <div class="w-12 h-1.5 bg-slate-600 rounded-full mx-auto mb-2 opacity-60 md:hidden"></div>
 
-      <!-- Header: Title, Type & Badges -->
-      <div class="flex items-start justify-between">
-        <div>
-          <div class="flex items-center space-x-2 mb-1.5 flex-wrap">
-            <span id="modal-type-badge" class="text-xs px-2.5 py-0.5 rounded-lg font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Film</span>
-            <span id="modal-duration" class="text-xs text-slate-400 font-semibold">99 dk</span>
-            
-            <!-- IMDb Pill in Modal -->
-            <div class="flex items-center gap-1 bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 rounded-lg">
-              <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-1 rounded leading-none">IMDb</span>
-              <span id="modal-imdb" class="text-xs font-extrabold text-amber-300">8.7 / 10</span>
-            </div>
-
-            <span id="modal-id" class="text-xs text-slate-400 font-mono font-medium">#1</span>
+      <!-- Header: Poster, Title, Type & Badges -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 flex-1 min-w-0">
+          <div id="modal-poster-wrap" class="hidden w-20 h-28 sm:w-24 sm:h-36 rounded-2xl overflow-hidden bg-slate-800/80 border border-slate-700/70 shrink-0 shadow-lg">
+            <img id="modal-poster" src="" alt="" class="w-full h-full object-cover" loading="lazy">
           </div>
-          <h2 id="modal-title" class="text-xl font-extrabold text-white tracking-tight leading-snug">Film Adı</h2>
-          <p id="modal-genre" class="text-xs text-slate-400 mt-0.5 font-medium">Romantik komedi</p>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center space-x-2 mb-1.5 flex-wrap">
+              <span id="modal-type-badge" class="text-xs px-2.5 py-0.5 rounded-lg font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Film</span>
+              <span id="modal-duration" class="text-xs text-slate-400 font-semibold">99 dk</span>
+              
+              <!-- IMDb Pill in Modal -->
+              <div class="flex items-center gap-1 bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 rounded-lg">
+                <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-1 rounded leading-none">IMDb</span>
+                <span id="modal-imdb" class="text-xs font-extrabold text-amber-300">8.7 / 10</span>
+              </div>
+
+              <span id="modal-id" class="text-xs text-slate-400 font-mono font-medium">#1</span>
+            </div>
+            <h2 id="modal-title" class="text-xl font-extrabold text-white tracking-tight leading-snug">Film Adı</h2>
+            <p id="modal-genre" class="text-xs text-slate-400 mt-0.5 font-medium">Romantik komedi</p>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
           <!-- Modal Favorite Button -->
           <button id="modal-fav-btn" onclick="toggleFavoriteFromModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center transition active:scale-90" title="Favorilere Ekle / Çıkar">
             <svg id="modal-fav-icon" class="w-5 h-5 text-slate-400 fill-none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -854,7 +859,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
           <span class="text-[11px] text-slate-400 font-bold uppercase block">Toplam</span>
-          <span id="stat-total" class="text-xl font-black text-white">426</span>
+          <span id="stat-total" class="text-xl font-black text-white">432</span>
         </div>
         <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800">
           <span class="text-[11px] text-slate-400 font-bold uppercase block">İzlenen</span>
@@ -1453,6 +1458,78 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
       document.getElementById('detail-modal').classList.remove('hidden');
       updateBodyScrollLock();
+      loadDetailPoster(item);
+    }
+
+    const POSTER_CACHE_KEY = 'sinelistem_poster_cache';
+    function getPosterCache() {
+      try { return JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function setPosterCache(id, url) {
+      try {
+        const c = getPosterCache();
+        c[String(id)] = url;
+        localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c));
+      } catch (e) {}
+    }
+    function showModalPoster(url, title) {
+      const wrap = document.getElementById('modal-poster-wrap');
+      const img = document.getElementById('modal-poster');
+      if (!wrap || !img) return;
+      if (!url) {
+        wrap.classList.add('hidden');
+        img.removeAttribute('src');
+        return;
+      }
+      img.onerror = () => wrap.classList.add('hidden');
+      img.onload = () => wrap.classList.remove('hidden');
+      img.alt = title + ' afişi';
+      img.src = url;
+    }
+    async function fetchWikiThumb(query) {
+      const u = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
+        encodeURIComponent(query) + '&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*';
+      const r = await fetch(u);
+      if (!r.ok) return '';
+      const d = await r.json();
+      const pages = d && d.query && d.query.pages;
+      if (!pages) return '';
+      const first = Object.values(pages)[0];
+      return (first && first.thumbnail && first.thumbnail.source) || '';
+    }
+    async function loadDetailPoster(item) {
+      showModalPoster('', '');
+      const cache = getPosterCache();
+      if (Object.prototype.hasOwnProperty.call(cache, String(item.id))) {
+        if (cache[String(item.id)] && selectedMovieId === item.id) {
+          showModalPoster(cache[String(item.id)], item.title);
+        }
+        return;
+      }
+      const cleanTitle = String(item.title || '')
+        .replace(/\s*\((?:film|dizi|korece|tayvan|arjantin|tayland|found footage|20\d\d|19\d\d)\)/gi, '')
+        .trim();
+      let posterUrl = '';
+      try {
+        if (item.type === 'Dizi') {
+          const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle));
+          if (r.ok) {
+            const d = await r.json();
+            posterUrl = (d && d.image && (d.image.medium || d.image.original)) || '';
+          }
+        }
+        if (!posterUrl) {
+          const suffix = item.type === 'Dizi' ? ' TV series' : (item.type === 'Belgesel' ? ' documentary' : ' film');
+          posterUrl = await fetchWikiThumb(cleanTitle + suffix);
+        }
+        if (!posterUrl) {
+          posterUrl = await fetchWikiThumb(cleanTitle);
+        }
+      } catch (e) {}
+      setPosterCache(item.id, posterUrl || '');
+      if (posterUrl && selectedMovieId === item.id) {
+        showModalPoster(posterUrl, item.title);
+      }
     }
 
     function updateModalStatusButtons(status) {
@@ -1741,16 +1818,33 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         try {
           const parsed = JSON.parse(e.target.result);
           if (Array.isArray(parsed) && parsed.every(x => x && typeof x === 'object' && typeof x.title === 'string')) {
-            movies = parsed;
-            saveData();
-            renderApp();
-            alert(`Başarılı! ${movies.length} adet yapım geri yüklendi.`);
+            const shouldMerge = confirm(
+              'Yedek mevcut listenle birleştirilsin mi?\n\n' +
+              'Tamam = Mevcut kayıtları koruyarak birleştir\n' +
+              'İptal = Mevcut listeyi tamamen yedekle değiştir'
+            );
+            if (shouldMerge) {
+              const res = mergeTransferData(parsed);
+              seedPastMovies();
+              saveData();
+              renderApp();
+              alert(`Başarılı! ${res.updated} kayıt güncellendi, ${res.added} yeni yapım eklendi.`);
+            } else {
+              setTombs([]);
+              movies = parsed;
+              seedPastMovies();
+              saveData();
+              renderApp();
+              alert(`Başarılı! ${movies.length} adet yapım geri yüklendi.`);
+            }
             closeStatsModalDirect();
           } else {
             alert("Geçersiz yedek dosyası formatı!");
           }
         } catch (err) {
           alert("Dosya okunurken bir hata oluştu: " + err.message);
+        } finally {
+          event.target.value = '';
         }
       };
       reader.readAsText(file);
