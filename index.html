@@ -667,7 +667,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
       <!-- Header: Poster, Title, Type & Badges -->
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-start gap-3 flex-1 min-w-0">
-          <div id="modal-poster-wrap" class="hidden w-20 h-28 sm:w-24 sm:h-36 rounded-2xl overflow-hidden bg-slate-800/80 border border-slate-700/70 shrink-0 shadow-lg">
+          <div id="modal-poster-wrap" onclick="openImageLightbox(this.querySelector('img')?.src, document.getElementById('modal-title')?.textContent)" title="Afişi Büyüt" class="hidden cursor-zoom-in w-20 h-28 sm:w-24 sm:h-36 rounded-2xl overflow-hidden bg-slate-800/80 border border-slate-700/70 hover:border-indigo-400/60 shrink-0 shadow-lg transition active:scale-95">
             <img id="modal-poster" src="" alt="" class="w-full h-full object-cover transition-opacity duration-300 opacity-0">
           </div>
           <div class="min-w-0 flex-1">
@@ -1007,6 +1007,17 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         </button>
       </div>
 
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX MODAL (Afiş & Oyuncu Fotoğrafı Büyütme) -->
+  <div id="image-lightbox" class="modal-backdrop fixed inset-0 z-[80] bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4" onclick="closeImageLightbox()">
+    <div class="relative max-w-md w-full flex flex-col items-center gap-3 animate-scaleIn" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeImageLightbox()" aria-label="Kapat" class="self-end w-9 h-9 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition active:scale-90">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[75vh] rounded-2xl object-contain shadow-2xl border border-slate-700/70 bg-slate-900">
+      <p id="lightbox-caption" class="text-sm font-bold text-slate-100 text-center px-3"></p>
     </div>
   </div>
 
@@ -1993,10 +2004,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
       wrap.classList.remove('hidden');
       cast.slice(0, 6).forEach(actor => {
-        const card = document.createElement('div');
-        card.className = 'flex flex-col items-center w-16 shrink-0 text-center gap-1';
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'flex flex-col items-center w-16 shrink-0 text-center gap-1 group' + (actor.img ? ' cursor-zoom-in' : ' cursor-default');
         const avatar = document.createElement('div');
-        avatar.className = 'w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700/80 flex items-center justify-center text-xs font-extrabold text-slate-300 shadow';
+        avatar.className = 'w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700/80 group-hover:border-indigo-400/70 flex items-center justify-center text-xs font-extrabold text-slate-300 shadow transition group-active:scale-90';
         const initials = String(actor.name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
         if (actor.img) {
           const im = document.createElement('img');
@@ -2005,6 +2017,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           im.className = 'w-full h-full object-cover';
           im.onerror = () => { avatar.textContent = initials; };
           avatar.appendChild(im);
+          card.onclick = () => openImageLightbox(actor.img, actor.name);
         } else {
           avatar.textContent = initials;
         }
@@ -2014,6 +2027,29 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         card.appendChild(avatar);
         card.appendChild(nm);
         listEl.appendChild(card);
+      });
+    }
+
+    function openImageLightbox(url, caption) {
+      if (!url) return;
+      const box = document.getElementById('image-lightbox');
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!box || !img || !cap) return;
+      const hiRes = url.includes('commons.wikimedia.org/wiki/Special:FilePath/')
+        ? url.replace(/width=\d+/, 'width=700')
+        : url;
+      img.onerror = () => { if (img.src !== url) img.src = url; };
+      img.src = hiRes;
+      img.alt = caption || '';
+      cap.textContent = caption || '';
+      box.classList.remove('hidden');
+    }
+
+    function closeImageLightbox() {
+      closeModalAnimated('image-lightbox', () => {
+        const img = document.getElementById('lightbox-img');
+        if (img) img.removeAttribute('src');
       });
     }
     async function fetchWikiMeta(query) {
@@ -2980,6 +3016,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // Keyboard shortcuts on desktop: Escape closes modals, / or Ctrl+K focuses search
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const lb = document.getElementById('image-lightbox');
+        if (lb && !lb.classList.contains('hidden')) {
+          closeImageLightbox();
+          return;
+        }
         closeDetailModalDirect();
         closeQuickRateModalDirect();
         closeAddModalDirect();
