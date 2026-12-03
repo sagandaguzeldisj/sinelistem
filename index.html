@@ -977,7 +977,10 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
             <button onclick="saveSyncSettings()" class="py-2.5 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet ve Eşitle</button>
             <button onclick="clearSyncSettings()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition">Eşitlemeyi Kapat</button>
           </div>
-          <p id="sync-status" class="text-[11px] text-slate-400 leading-snug">Eşitleme kapalı.</p>
+          <div class="flex items-center justify-between gap-2">
+            <p id="sync-status" class="text-[11px] text-slate-400 leading-snug">Eşitleme kapalı.</p>
+            <button type="button" onclick="syncNow(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700 shrink-0 transition active:scale-95">🔄 Şimdi Eşitle</button>
+          </div>
         </div>
 
         <!-- Cihazlar arası aktarım (iPhone Safari dosya indirmeyi engellediğinde) -->
@@ -1040,7 +1043,14 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       syncNow();
       checkBackupReminder();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+      window.addEventListener('focus', () => syncNow());
+      window.addEventListener('pageshow', () => syncNow());
       window.addEventListener('online', () => syncNow());
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine && getSyncCfg()) {
+          syncNow();
+        }
+      }, 15000);
     }
 
     function loadData() {
@@ -2625,7 +2635,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function schedulePush() {
       if (!getSyncCfg()) return;
       clearTimeout(pushTimer);
-      pushTimer = setTimeout(() => syncNow(), 1200);
+      pushTimer = setTimeout(() => syncNow(), 400);
     }
 
     async function syncNow(manual) {
@@ -2654,6 +2664,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (changed) { renderApp(); }
         const doc = buildSyncDoc();
         const body = JSON.stringify(doc);
+        if (hasRemote && !changed && lastPushedBody === null) {
+          lastPushedBody = body;
+        }
         if (!hasRemote || changed || body !== lastPushedBody) {
           const p = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_put', {
             method: 'POST',
@@ -2666,6 +2679,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         const t = new Date();
         setSyncStatus('Eşitlendi ✓ ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
         if (manual) showToast('☁️ Eşitlendi');
+        else if (changed) showToast('☁️ Diğer cihazdan güncellendi');
       } catch (e) {
         setSyncStatus('Eşitlenemedi: ' + e.message);
       } finally {
