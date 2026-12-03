@@ -222,6 +222,16 @@
     html[data-theme="emerald"] body { background: radial-gradient(circle at top, #071e1a 0%, #040d0c 60%) !important; }
     html[data-theme="emerald"] .movie-card { background-color: rgba(8, 28, 24, 0.85) !important; border-color: rgba(16, 185, 129, 0.22) !important; }
     html[data-theme="emerald"] .movie-card:hover { border-color: rgba(16, 185, 129, 0.55) !important; }
+    html[data-theme="navy"] #mobile-bottom-nav,
+    html[data-theme="oled"] #mobile-bottom-nav { border-color: rgba(99, 102, 241, 0.45) !important; }
+    html[data-theme="cinema"] #mobile-bottom-nav { border-color: rgba(245, 158, 11, 0.45) !important; }
+    html[data-theme="emerald"] #mobile-bottom-nav { border-color: rgba(16, 185, 129, 0.45) !important; }
+    #mobile-bottom-nav .status-tab-btn.fx-pill { border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 9999px; }
+    #mobile-bottom-nav .status-tab-btn[data-tab="to_watch"].fx-pill { border-color: rgba(244, 63, 94, 0.55); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="watched"].fx-pill { border-color: rgba(16, 185, 129, 0.55); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="dropped"].fx-pill,
+    #mobile-bottom-nav .status-tab-btn[data-tab="favorites"].fx-pill { border-color: rgba(245, 158, 11, 0.55); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="past"].fx-pill { border-color: rgba(139, 92, 246, 0.55); }
         
 /* === FX.CSS === */
 /* SineListem animasyonları */
@@ -551,42 +561,42 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         </div>
       </div>
 
-      <!-- Row 5: QUICK FILTERS, SORTING & ACTIVE COUNT -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-xs">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span id="list-status-text" class="text-slate-400 font-semibold mr-1">Gösterilen: 432 yapım</span>
-          <button type="button" onclick="toggleQuickFilter('imdb8')" data-qfilter="imdb8" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⭐ 8.0+</button>
-          <button type="button" onclick="toggleQuickFilter('imdb85')" data-qfilter="imdb85" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🔥 8.5+</button>
-          <button type="button" onclick="toggleQuickFilter('short100')" data-qfilter="short100" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⏱️ ≤100 dk</button>
-          <button type="button" onclick="toggleQuickFilter('thisMonth')" data-qfilter="thisMonth" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📅 Bu Ay</button>
-          <button type="button" onclick="toggleQuickFilter('rated')" data-qfilter="rated" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🌟 Puanlı</button>
-          <button type="button" onclick="toggleQuickFilter('noted')" data-qfilter="noted" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📝 Notlu</button>
-          <button type="button" onclick="toggleQuickFilter('pinned')" data-qfilter="pinned" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📌 Bu Hafta</button>
-        </div>
-        
-        <div class="flex items-center space-x-1.5 ml-auto">
-          <button type="button" id="view-mode-btn" onclick="toggleViewMode()" title="Görünüm Değiştir (Kart / Afişli Galeri / Liste)" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🖼️ Galeri</button>
-          <button type="button" id="bulk-mode-btn" onclick="toggleBulkMode()" title="Toplu Seçim Modu" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☑️ Seç</button>
-          <span class="text-slate-500 text-[11px] font-medium hidden sm:inline">Sırala:</span>
-          <select id="sort-select" onchange="handleSortChange(this.value)" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold cursor-pointer">
-            <option value="imdb-desc" selected>⭐ IMDb (En Yüksek)</option>
-            <option value="imdb-asc">⭐ IMDb (En Düşük)</option>
-            <option value="year-desc">📅 Yapım Yılı (En Yeni)</option>
-            <option value="year-asc">📅 Yapım Yılı (En Eski)</option>
-            <option value="watched-desc">🕒 Son İzlediklerim</option>
-            <option value="id-asc">🔢 Eklenme Sırası</option>
-            <option value="rating-desc">🌟 Verdiğim Puan (En Çok)</option>
-            <option value="title-asc">🔤 İsim (A - Z)</option>
-            <option value="title-desc">🔤 İsim (Z - A)</option>
-          </select>
-        </div>
-      </div>
-
     </div>
   </header>
 
   <!-- MAIN SCROLLABLE MOVIE LIST -->
   <main class="flex-1 max-w-md md:max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 md:pt-5 space-y-3">
+    <!-- QUICK FILTERS, SORTING & ACTIVE COUNT (Moved here so mobile header stays slim) -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-900/75 border border-slate-800/80 text-xs">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="list-status-text" class="text-slate-400 font-semibold mr-1">Gösterilen: 432 yapım</span>
+        <button type="button" onclick="toggleQuickFilter('imdb8')" data-qfilter="imdb8" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⭐ 8.0+</button>
+        <button type="button" onclick="toggleQuickFilter('imdb85')" data-qfilter="imdb85" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🔥 8.5+</button>
+        <button type="button" onclick="toggleQuickFilter('short100')" data-qfilter="short100" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⏱️ ≤100 dk</button>
+        <button type="button" onclick="toggleQuickFilter('thisMonth')" data-qfilter="thisMonth" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📅 Bu Ay</button>
+        <button type="button" onclick="toggleQuickFilter('rated')" data-qfilter="rated" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🌟 Puanlı</button>
+        <button type="button" onclick="toggleQuickFilter('noted')" data-qfilter="noted" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📝 Notlu</button>
+        <button type="button" onclick="toggleQuickFilter('pinned')" data-qfilter="pinned" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📌 Bu Hafta</button>
+      </div>
+      
+      <div class="flex items-center space-x-1.5 ml-auto">
+        <button type="button" id="view-mode-btn" onclick="toggleViewMode()" title="Görünüm Değiştir (Kart / Afişli Galeri / Liste)" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🖼️ Galeri</button>
+        <button type="button" id="bulk-mode-btn" onclick="toggleBulkMode()" title="Toplu Seçim Modu" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☑️ Seç</button>
+        <span class="text-slate-500 text-[11px] font-medium hidden sm:inline">Sırala:</span>
+        <select id="sort-select" onchange="handleSortChange(this.value)" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold cursor-pointer">
+          <option value="imdb-desc" selected>⭐ IMDb (En Yüksek)</option>
+          <option value="imdb-asc">⭐ IMDb (En Düşük)</option>
+          <option value="year-desc">📅 Yapım Yılı (En Yeni)</option>
+          <option value="year-asc">📅 Yapım Yılı (En Eski)</option>
+          <option value="watched-desc">🕒 Son İzlediklerim</option>
+          <option value="id-asc">🔢 Eklenme Sırası</option>
+          <option value="rating-desc">🌟 Verdiğim Puan (En Çok)</option>
+          <option value="title-asc">🔤 İsim (A - Z)</option>
+          <option value="title-desc">🔤 İsim (Z - A)</option>
+        </select>
+      </div>
+    </div>
+
     <!-- SPOTLIGHT / GÜNÜN ÖNERİSİ -->
     <div id="spotlight-banner" class="hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-slate-900/95 via-indigo-950/40 to-slate-900/95 p-3 sm:p-4 shadow-lg"></div>
 
@@ -624,9 +634,9 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
     </div>
   </div>
 
-  <!-- BOTTOM FIXED NAVIGATION (4 Main Tabs: İzleyeceklerim, İzlediklerim, Yarıda Kalanlar, Favoriler) -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 glass-bottom md:hidden">
-    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-2">
+  <!-- BOTTOM FIXED NAVIGATION (Floating Oval Dock) -->
+  <nav id="mobile-bottom-nav" class="fixed bottom-2.5 inset-x-3 z-30 glass-bottom md:hidden rounded-[26px] border border-indigo-400/40 shadow-2xl">
+    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-1.5">
       <!-- İzleyeceklerim Tab -->
       <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-rose-400 bg-rose-500/10 transition active:scale-95">
         <div class="relative">
