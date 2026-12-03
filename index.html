@@ -210,6 +210,18 @@
     .overflow-y-auto, [class*="overflow-y"] {
       -webkit-overflow-scrolling: touch;
     }
+
+    /* Themes */
+    html[data-theme="oled"] body { background-color: #000000 !important; }
+    html[data-theme="oled"] header,
+    html[data-theme="oled"] nav#bottom-nav { background-color: rgba(0, 0, 0, 0.92) !important; border-color: #1e293b !important; }
+    html[data-theme="oled"] .movie-card { background-color: #07090e !important; border-color: #1e293b !important; }
+    html[data-theme="cinema"] body { background: radial-gradient(circle at top, #1f0d16 0%, #0b060a 55%, #070408 100%) !important; }
+    html[data-theme="cinema"] .movie-card { background-color: rgba(31, 14, 22, 0.85) !important; border-color: rgba(245, 158, 11, 0.22) !important; }
+    html[data-theme="cinema"] .movie-card:hover { border-color: rgba(245, 158, 11, 0.55) !important; }
+    html[data-theme="emerald"] body { background: radial-gradient(circle at top, #071e1a 0%, #040d0c 60%) !important; }
+    html[data-theme="emerald"] .movie-card { background-color: rgba(8, 28, 24, 0.85) !important; border-color: rgba(16, 185, 129, 0.22) !important; }
+    html[data-theme="emerald"] .movie-card:hover { border-color: rgba(16, 185, 129, 0.55) !important; }
         
 /* === FX.CSS === */
 /* SineListem animasyonları */
@@ -538,13 +550,15 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div class="flex items-center gap-1.5 flex-wrap">
           <span id="list-status-text" class="text-slate-400 font-semibold mr-1">Gösterilen: 432 yapım</span>
           <button type="button" onclick="toggleQuickFilter('imdb8')" data-qfilter="imdb8" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⭐ 8.0+</button>
+          <button type="button" onclick="toggleQuickFilter('imdb85')" data-qfilter="imdb85" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🔥 8.5+</button>
           <button type="button" onclick="toggleQuickFilter('short100')" data-qfilter="short100" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">⏱️ ≤100 dk</button>
+          <button type="button" onclick="toggleQuickFilter('thisMonth')" data-qfilter="thisMonth" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📅 Bu Ay</button>
           <button type="button" onclick="toggleQuickFilter('rated')" data-qfilter="rated" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🌟 Puanlı</button>
           <button type="button" onclick="toggleQuickFilter('noted')" data-qfilter="noted" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📝 Notlu</button>
         </div>
         
         <div class="flex items-center space-x-1.5 ml-auto">
-          <button type="button" id="view-mode-btn" onclick="toggleViewMode()" title="Görünüm Değiştir (Kart / Kompakt Liste)" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☰ Liste</button>
+          <button type="button" id="view-mode-btn" onclick="toggleViewMode()" title="Görünüm Değiştir (Kart / Afişli Galeri / Liste)" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🖼️ Galeri</button>
           <button type="button" id="bulk-mode-btn" onclick="toggleBulkMode()" title="Toplu Seçim Modu" class="px-2 py-1 rounded-xl text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">☑️ Seç</button>
           <span class="text-slate-500 text-[11px] font-medium hidden sm:inline">Sırala:</span>
           <select id="sort-select" onchange="handleSortChange(this.value)" class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none focus:border-indigo-500 font-semibold cursor-pointer">
@@ -566,6 +580,9 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
 
   <!-- MAIN SCROLLABLE MOVIE LIST -->
   <main class="flex-1 max-w-md md:max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 md:pt-5 space-y-3">
+    <!-- SPOTLIGHT / GÜNÜN ÖNERİSİ -->
+    <div id="spotlight-banner" class="hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-slate-900/95 via-indigo-950/40 to-slate-900/95 p-3 sm:p-4 shadow-lg"></div>
+
     <div id="movie-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 md:gap-4">
       <!-- Movie cards injected dynamically -->
     </div>
@@ -954,6 +971,25 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div id="stat-top-tags-list" class="flex flex-wrap gap-1.5"></div>
       </div>
 
+      <!-- SineListem Wrapped (Yıl / Genel Özet Kartı) -->
+      <div class="space-y-2">
+        <button type="button" onclick="toggleWrappedCard()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-amber-500/20 hover:brightness-110 text-white text-xs font-extrabold border border-indigo-400/35 flex items-center justify-center gap-2 transition active:scale-95">
+          <span>✨ SineListem Özet Kartım (Wrapped)</span>
+        </button>
+        <div id="wrapped-card" class="hidden rounded-2xl p-4 border border-indigo-400/30 bg-gradient-to-br from-slate-950 via-indigo-950/50 to-purple-950/40 space-y-3 shadow-xl"></div>
+      </div>
+
+      <!-- Theme Selector -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">🎨 Görünüm Teması</label>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="setTheme('navy')" data-theme-btn="navy" class="theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition">🌌 Lacivert</button>
+          <button type="button" onclick="setTheme('oled')" data-theme-btn="oled" class="theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition">🖤 OLED</button>
+          <button type="button" onclick="setTheme('cinema')" data-theme-btn="cinema" class="theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition">🍷 Sinema</button>
+          <button type="button" onclick="setTheme('emerald')" data-theme-btn="emerald" class="theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border transition">💎 Zümrüt</button>
+        </div>
+      </div>
+
       <!-- Backup & Restore Actions -->
       <div class="space-y-2 pt-2 border-t border-slate-800">
         <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Veri Güvenliği</label>
@@ -1040,19 +1076,26 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let selectedMovieId = null;
     let quickRateMovieId = null;
     let categoriesExpanded = false;
-    let quickFilters = { imdb8: false, short100: false, rated: false, noted: false };
+    let quickFilters = { imdb8: false, imdb85: false, short100: false, thisMonth: false, rated: false, noted: false };
     let renderLimit = 48;
     let loadMoreIO = null;
     let viewMode = 'card';
     let bulkMode = false;
     let bulkSelectedIds = new Set();
+    let spotlightMovieId = null;
+    let spotlightHidden = false;
     const VIEW_MODE_KEY = 'sinelistem_view_mode';
+    const THEME_KEY = 'sinelistem_theme_v1';
     const CUSTOM_TAGS_KEY = 'sinelistem_custom_tags';
     const LAST_BACKUP_KEY = 'sinelistem_last_backup';
 
     // --- INITIALIZATION ---
     function initApp() {
-      try { viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'compact' ? 'compact' : 'card'; } catch (e) {}
+      try {
+        const savedView = localStorage.getItem(VIEW_MODE_KEY);
+        viewMode = (savedView === 'compact' || savedView === 'poster') ? savedView : 'card';
+      } catch (e) {}
+      try { setTheme(localStorage.getItem(THEME_KEY) || 'navy', true); } catch (e) { setTheme('navy', true); }
       updateViewModeUI();
       loadData();
       seedPastMovies();
@@ -1224,6 +1267,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     // --- RENDERING ---
     function renderApp(isLoadMore) {
+      renderSpotlight();
       const listContainer = document.getElementById('movie-list');
       const emptyState = document.getElementById('empty-state');
       const statusText = document.getElementById('list-status-text');
@@ -1259,9 +1303,15 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
         // Quick filters
         if (quickFilters.imdb8 && (!m.imdb || Number(m.imdb) < 8)) return false;
+        if (quickFilters.imdb85 && (!m.imdb || Number(m.imdb) < 8.5)) return false;
         if (quickFilters.short100) {
           const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
           if (!dm || Number(dm[1]) > 100) return false;
+        }
+        if (quickFilters.thisMonth) {
+          const d = m.watchedAt ? new Date(m.watchedAt) : null;
+          const now = new Date();
+          if (!d || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return false;
         }
         if (quickFilters.rated && (!m.rating || Number(m.rating) <= 0)) return false;
         if (quickFilters.noted && (!m.userNote || !m.userNote.trim())) return false;
@@ -1389,8 +1439,37 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         const isSelected = bulkMode && bulkSelectedIds.has(item.id);
         const cardClick = bulkMode ? `toggleBulkSelect(${Number(item.id)})` : `openDetailModal(${Number(item.id)})`;
         const selRing = isSelected ? 'ring-2 ring-indigo-500 bg-indigo-950/30' : '';
+        const seriesQuickHtml = (item.type === 'Dizi' && (item.status === 'to_watch' || item.status === 'dropped'))
+          ? `<div class="flex items-center gap-1 mt-1.5 flex-wrap">
+               <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">📺 ${escapeHtml(item.droppedTime || 'Başlanmadı')}</span>
+               <button type="button" onclick="event.stopPropagation(); quickBumpEpisode(${Number(item.id)})" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/40 transition active:scale-90">+1 Böl</button>
+             </div>`
+          : '';
 
-        if (viewMode === 'compact') {
+        if (viewMode === 'poster') {
+          const posterImg = item.poster
+            ? `<img src="${escapeHtml(item.poster)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" onerror="this.style.display='none'">`
+            : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950"><span class="text-2xl mb-1.5">${typePill}</span><span class="text-xs font-bold text-slate-200 line-clamp-3">${escapeHtml(item.title)}</span></div>`;
+          html += `
+            <div data-card="${Number(item.id)}" onclick="${cardClick}" ${enterDelay} class="group movie-card ${enterClass} ${selRing} relative rounded-2xl overflow-hidden aspect-[2/3] bg-slate-900 border border-slate-800 cursor-pointer shadow-md">
+              ${posterImg}
+              <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/15 pointer-events-none"></div>
+              <div class="absolute top-2 left-2 right-2 flex items-start justify-between gap-1">
+                ${imdbBadge || '<span></span>'}
+                <div class="bg-black/55 backdrop-blur-sm rounded-xl">${favBtnHtml}</div>
+              </div>
+              <div class="absolute bottom-0 inset-x-0 p-2.5 space-y-1">
+                <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-300">
+                  <span>${typePill}</span>
+                  ${item.year ? `<span>${Number(item.year)}</span>` : ''}
+                  ${item.rating ? `<span class="ml-auto text-amber-300 font-black">⭐ ${escapeHtml(item.rating)}</span>` : ''}
+                </div>
+                <h3 class="font-extrabold text-xs sm:text-[13px] text-white leading-tight line-clamp-2 drop-shadow">${escapeHtml(item.title)}</h3>
+                ${item.type === 'Dizi' && item.droppedTime ? `<div class="text-[10px] font-bold text-sky-300 truncate">📺 ${escapeHtml(item.droppedTime)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        } else if (viewMode === 'compact') {
           html += `
             <div data-card="${Number(item.id)}" onclick="${cardClick}" ${enterDelay} class="group movie-card ${enterClass} ${selRing} rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 cursor-pointer">
               <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -1423,6 +1502,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
                   <h3 class="font-extrabold text-[15px] sm:text-base text-white tracking-tight leading-snug">${escapeHtml(item.title)}</h3>
                   <!-- CARD DESCRIPTION (2 lines) -->
                   <p class="text-xs text-slate-300 line-clamp-2 mt-1 leading-relaxed">${escapeHtml(item.desc || item.genre)}</p>
+                  ${seriesQuickHtml}
                 </div>
                 <div class="flex flex-col items-end justify-between self-stretch shrink-0 pt-0.5 gap-2">
                   <div class="flex items-center gap-1">
@@ -1484,19 +1564,110 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function updateViewModeUI() {
       const btn = document.getElementById('view-mode-btn');
       const list = document.getElementById('movie-list');
-      if (btn) btn.textContent = viewMode === 'compact' ? '⊞ Kart' : '☰ Liste';
+      if (btn) {
+        btn.textContent = viewMode === 'card' ? '🖼️ Galeri' : (viewMode === 'poster' ? '☰ Liste' : '⊞ Kart');
+      }
       if (list) {
-        list.className = viewMode === 'compact'
-          ? 'grid grid-cols-1 md:grid-cols-2 gap-2'
-          : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 md:gap-4';
+        if (viewMode === 'poster') {
+          list.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5 md:gap-4';
+        } else if (viewMode === 'compact') {
+          list.className = 'grid grid-cols-1 md:grid-cols-2 gap-2';
+        } else {
+          list.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 md:gap-4';
+        }
       }
     }
 
     function toggleViewMode() {
-      viewMode = viewMode === 'compact' ? 'card' : 'compact';
+      viewMode = viewMode === 'card' ? 'poster' : (viewMode === 'poster' ? 'compact' : 'card');
       try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) {}
       updateViewModeUI();
       renderApp();
+    }
+
+    function setTheme(theme, silent) {
+      const allowed = ['navy', 'oled', 'cinema', 'emerald'];
+      const t = allowed.includes(theme) ? theme : 'navy';
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.themeBtn === t;
+        btn.className = active
+          ? 'theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border bg-indigo-500/25 text-white border-indigo-400/60 transition'
+          : 'theme-btn py-2 px-2 rounded-xl text-[11px] font-bold border bg-slate-950 text-slate-400 border-slate-800 hover:text-white transition';
+      });
+      if (!silent) showToast('🎨 Tema güncellendi');
+    }
+
+    function renderSpotlight() {
+      const box = document.getElementById('spotlight-banner');
+      if (!box) return;
+      const hasActiveFilter = searchQuery || currentFormatFilter !== 'all' || currentTagFilter !== 'all' || Object.values(quickFilters).some(Boolean);
+      if (spotlightHidden || currentStatusTab !== 'to_watch' || hasActiveFilter) {
+        box.classList.add('hidden');
+        return;
+      }
+      const pool = movies.filter(m => m.status === 'to_watch' && (Number(m.imdb) >= 7.5 || m.poster));
+      if (!pool.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      let pick = pool.find(m => m.id === spotlightMovieId);
+      if (!pick) {
+        pick = pool[Math.floor(Math.random() * pool.length)];
+        spotlightMovieId = pick.id;
+      }
+      const posterHtml = pick.poster
+        ? `<img src="${escapeHtml(pick.poster)}" alt="${escapeHtml(pick.title)}" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl object-cover border border-slate-700/80 shadow-md shrink-0">`
+        : '';
+      box.innerHTML = `
+        <div class="flex items-center gap-3 sm:gap-4">
+          ${posterHtml}
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">✨ Bugün Ne İzlesem?</span>
+              ${pick.imdb ? `<span class="text-[11px] font-black text-amber-300">⭐ ${escapeHtml(pick.imdb)}</span>` : ''}
+              ${pick.year ? `<span class="text-[11px] text-slate-400 font-semibold">${Number(pick.year)}</span>` : ''}
+              ${pick.duration ? `<span class="text-[11px] text-slate-400">${escapeHtml(pick.duration)}</span>` : ''}
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white truncate">${escapeHtml(pick.title)}</h3>
+            <p class="text-xs text-slate-300 line-clamp-1 sm:line-clamp-2">${escapeHtml(pick.desc || pick.genre || '')}</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openDetailModal(${Number(pick.id)})" class="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold shadow transition active:scale-95">İncele</button>
+            <button type="button" onclick="shuffleSpotlight()" title="Başka Öner" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition active:scale-95">🎲</button>
+            <button type="button" onclick="toggleSpotlight()" title="Vitrini Gizle" class="px-2 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-bold border border-slate-800 transition">✕</button>
+          </div>
+        </div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function shuffleSpotlight() {
+      const pool = movies.filter(m => m.status === 'to_watch' && m.id !== spotlightMovieId && (Number(m.imdb) >= 7.5 || m.poster));
+      if (!pool.length) return;
+      spotlightMovieId = pool[Math.floor(Math.random() * pool.length)].id;
+      renderSpotlight();
+    }
+
+    function toggleSpotlight() {
+      spotlightHidden = !spotlightHidden;
+      renderSpotlight();
+    }
+
+    function quickBumpEpisode(id) {
+      const item = movies.find(m => m.id === id);
+      if (!item) return;
+      const cur = (item.droppedTime || '').trim();
+      const re = /(\d+)\s*\.?\s*Bölüm/i;
+      if (re.test(cur)) {
+        item.droppedTime = cur.replace(re, (_, n) => (Number(n) + 1) + '. Bölüm');
+      } else {
+        item.droppedTime = cur ? (cur + ' 1. Bölüm') : '1. Sezon 1. Bölüm';
+      }
+      saveData();
+      renderApp();
+      showToast('📺 ' + item.title + ': ' + item.droppedTime);
     }
 
     function toggleBulkMode() {
@@ -1819,9 +1990,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       // Star rating container
       renderModalStarRating(item.rating || 0);
 
-      // Show/Hide Dropped Time
+      // Show/Hide Dropped Time / Series Episode Progress
       const dropWrapper = document.getElementById('modal-dropped-wrapper');
-      if (item.status === 'dropped') {
+      if (item.status === 'dropped' || item.type === 'Dizi') {
         dropWrapper.classList.remove('hidden');
       } else {
         dropWrapper.classList.add('hidden');
@@ -2212,7 +2383,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       updateModalStatusButtons(newStatus);
 
       const dropWrapper = document.getElementById('modal-dropped-wrapper');
-      if (newStatus === 'dropped') {
+      if (newStatus === 'dropped' || item.type === 'Dizi') {
         dropWrapper.classList.remove('hidden');
       } else {
         dropWrapper.classList.add('hidden');
@@ -2595,9 +2766,54 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         document.getElementById('stat-watched').textContent = watched;
       }
       document.getElementById('stat-avg-rating').textContent = avg !== '-' ? `${avg} ⭐` : '-';
+      renderWrappedCard();
 
       document.getElementById('stats-modal').classList.remove('hidden');
       updateBodyScrollLock();
+    }
+
+    function toggleWrappedCard() {
+      const card = document.getElementById('wrapped-card');
+      if (!card) return;
+      const willShow = card.classList.contains('hidden');
+      if (willShow) renderWrappedCard();
+      card.classList.toggle('hidden');
+    }
+
+    function renderWrappedCard() {
+      const card = document.getElementById('wrapped-card');
+      if (!card) return;
+      const watchedList = movies.filter(m => m.status === 'watched');
+      const allRated = watchedList.filter(m => Number(m.rating) > 0).sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.imdb || 0) - (a.imdb || 0));
+      const top3 = allRated.slice(0, 3);
+      let mins = 0;
+      const tagMap = {};
+      watchedList.forEach(m => {
+        const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
+        if (dm) mins += Number(dm[1]);
+        (m.tags || []).forEach(t => { tagMap[t] = (tagMap[t] || 0) + 1; });
+      });
+      const topGenre = Object.entries(tagMap).sort((a, b) => b[1] - a[1])[0];
+      const hrs = Math.round(mins / 60);
+      const badge = watchedList.length >= 30 ? '🏆 Sinema Gurmesi' : (watchedList.length >= 10 ? '🎬 Aktif Sinefil' : '🍿 Yeni Keşifçi');
+      const topHtml = top3.length
+        ? top3.map((m, i) => `<div class="flex items-center justify-between text-xs bg-black/30 px-2.5 py-1.5 rounded-xl border border-white/10"><span class="truncate font-bold text-slate-100">${i + 1}. ${escapeHtml(m.title)}</span><span class="text-amber-300 font-black shrink-0 ml-2">⭐ ${escapeHtml(m.rating)}</span></div>`).join('')
+        : '<p class="text-xs text-slate-400">Henüz puan verdiğin yapım yok; izlediklerine puan verdikçe favorilerin burada sıralanır.</p>';
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-black uppercase tracking-wider text-indigo-300">SineListem Özeti</span>
+          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40">${badge}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-black/30 p-2 rounded-xl border border-white/10"><span class="text-lg font-black text-emerald-300 block">${watchedList.length}</span><span class="text-[10px] text-slate-400">İzlenen</span></div>
+          <div class="bg-black/30 p-2 rounded-xl border border-white/10"><span class="text-lg font-black text-indigo-300 block">${hrs} sa</span><span class="text-[10px] text-slate-400">Süre</span></div>
+          <div class="bg-black/30 p-2 rounded-xl border border-white/10"><span class="text-xs font-black text-purple-200 block truncate pt-1">${topGenre ? escapeHtml(topGenre[0]) : '-'}</span><span class="text-[10px] text-slate-400">Favori Tür</span></div>
+        </div>
+        <div class="space-y-1.5">
+          <span class="text-[10px] font-bold uppercase text-slate-400 block">En Yüksek Puan Verdiklerin</span>
+          ${topHtml}
+        </div>
+      `;
     }
 
     function closeStatsModal(event) {
