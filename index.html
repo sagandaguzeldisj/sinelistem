@@ -105,9 +105,13 @@
       border-bottom: 1px solid rgba(31, 41, 61, 0.7);
     }
     .glass-bottom {
-      background: rgba(10, 14, 26, 0.98);
-      border-top: 1px solid rgba(31, 41, 61, 0.9);
-      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(10, 14, 26, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(99, 102, 241, 0.45);
+      border-radius: 28px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      padding-bottom: 0;
     }
     .movie-card {
       background-color: #111827;
