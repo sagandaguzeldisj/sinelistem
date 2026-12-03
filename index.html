@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org https://www.wikidata.org;">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SineListem">
@@ -719,6 +719,12 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <p id="modal-desc" class="text-sm text-slate-200 leading-relaxed font-normal">
           Açıklama yükleniyor...
         </p>
+      </div>
+
+      <!-- CAST / OYUNCULAR -->
+      <div id="modal-cast-wrap" class="hidden space-y-2">
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">🎭 Başlıca Oyuncular</label>
+        <div id="modal-cast-list" class="flex items-start gap-3 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
       <!-- QUICK EXTERNAL LINKS (TRAILER & IMDB) -->
@@ -1843,19 +1849,78 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       renderModalCustomTags(item);
     }
 
+    const SIMILAR_STOPWORDS = new Set([
+      'bir','ve','ile','için','ama','ancak','olan','olanlar','olanları','olanların','olarak','gibi','kadar',
+      'daha','sonra','önce','karşı','üzere','kendi','bütün','tüm','her','şey','bu','şu','o','da','de','ki',
+      'mi','mı','mu','mü','ne','nasıl','neden','kim','kime','içinde','arasında','üzerinde','altında','doğru',
+      'büyük','küçük','genç','eski','yeni','hayat','hayatı','hayatını','hayatının','dünya','dünyada',
+      'insan','insanların','film','dizi','hikâye','hikâyesi','başlar','çalışır','kalır','bulur','fark','eder',
+      'ettiği','olduğu','olduğunu','karar','verir','zorunda','kalırlar','ancak','birlikte','üzerine','kısa'
+    ]);
+    const TAG_WEIGHTS = {
+      'Zaman Döngüsü': 11,
+      'Ters Köşe': 10,
+      'Bilim Kurgu': 9,
+      'Korku': 9,
+      'Gizem': 8,
+      'Suç': 8,
+      'Hayatta Kalma': 8,
+      'Gerilim': 6,
+      'Aksiyon': 6,
+      'Komedi': 6,
+      'Romantik': 6,
+      'Dram': 3
+    };
+    function extractKeywords(text) {
+      return new Set(
+        String(text || '').toLocaleLowerCase('tr')
+          .replace(/[^a-zçğıöşü0-9\s]/gi, ' ')
+          .split(/\s+/)
+          .filter(w => w.length >= 5 && !SIMILAR_STOPWORDS.has(w))
+      );
+    }
+    function extractGenreTokens(genre) {
+      return new Set(
+        String(genre || '').toLocaleLowerCase('tr')
+          .split(/[\s/,&-]+/)
+          .filter(w => w.length >= 3)
+      );
+    }
+
     function renderModalSimilar(item) {
       const wrap = document.getElementById('modal-similar-wrap');
       const listEl = document.getElementById('modal-similar-list');
       if (!wrap || !listEl) return;
       const itemTags = new Set(item.tags || []);
+      const itemGenres = extractGenreTokens(item.genre);
+      const itemWords = extractKeywords(item.desc);
+
       const scored = movies
         .filter(m => m.id !== item.id && m.status === 'to_watch')
         .map(m => {
-          const shared = (m.tags || []).filter(t => itemTags.has(t)).length;
-          return { m, score: shared * 10 + (m.type === item.type ? 2 : 0) + (Number(m.imdb) || 0) * 0.2 };
+          const mTags = m.tags || [];
+          const sharedTags = mTags.filter(t => itemTags.has(t));
+          let tagScore = 0;
+          sharedTags.forEach(t => { tagScore += (TAG_WEIGHTS[t] || 7); });
+          const unionTags = new Set([...itemTags, ...mTags]).size;
+          const jaccard = unionTags > 0 ? (sharedTags.length / unionTags) * 10 : 0;
+
+          let genreScore = 0;
+          extractGenreTokens(m.genre).forEach(g => {
+            if (itemGenres.has(g)) genreScore += (g === 'drama' || g === 'dram' ? 2 : 5);
+          });
+
+          let wordHits = 0;
+          extractKeywords(m.desc).forEach(w => {
+            if (itemWords.has(w)) wordHits++;
+          });
+          const wordScore = Math.min(16, wordHits * 4);
+          const typeScore = m.type === item.type ? 6 : 0;
+          const total = tagScore + jaccard + genreScore + wordScore + (sharedTags.length || genreScore >= 5 ? typeScore : 0) + (Number(m.imdb) || 0) * 0.15;
+          return { m, total, hasLink: sharedTags.length > 0 || genreScore > 0 || wordHits >= 2 };
         })
-        .filter(x => x.score >= 10)
-        .sort((a, b) => b.score - a.score)
+        .filter(x => x.hasLink && x.total >= 8)
+        .sort((a, b) => b.total - a.total)
         .slice(0, 4);
 
       listEl.innerHTML = '';
@@ -1888,15 +1953,15 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       });
     }
 
-    const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v2';
+    const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v3';
     function getPosterCache() {
       try { return JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}'); } catch (e) { return {}; }
     }
-    function setPosterCache(id, url) {
-      if (!url) return;
+    function setPosterCache(id, data) {
+      if (!data || (!data.poster && !(data.cast && data.cast.length))) return;
       try {
         const c = getPosterCache();
-        c[String(id)] = url;
+        c[String(id)] = data;
         localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c));
       } catch (e) {}
     }
@@ -1917,23 +1982,85 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       img.src = url;
       wrap.classList.remove('hidden');
     }
-    async function fetchWikiThumb(query) {
+    function renderModalCast(cast) {
+      const wrap = document.getElementById('modal-cast-wrap');
+      const listEl = document.getElementById('modal-cast-list');
+      if (!wrap || !listEl) return;
+      listEl.innerHTML = '';
+      if (!Array.isArray(cast) || cast.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      cast.slice(0, 6).forEach(actor => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col items-center w-16 shrink-0 text-center gap-1';
+        const avatar = document.createElement('div');
+        avatar.className = 'w-12 h-12 rounded-full overflow-hidden bg-slate-800 border border-slate-700/80 flex items-center justify-center text-xs font-extrabold text-slate-300 shadow';
+        const initials = String(actor.name || '?').split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
+        if (actor.img) {
+          const im = document.createElement('img');
+          im.src = actor.img;
+          im.alt = actor.name || '';
+          im.className = 'w-full h-full object-cover';
+          im.onerror = () => { avatar.textContent = initials; };
+          avatar.appendChild(im);
+        } else {
+          avatar.textContent = initials;
+        }
+        const nm = document.createElement('span');
+        nm.className = 'text-[10px] font-semibold text-slate-300 leading-tight line-clamp-2';
+        nm.textContent = actor.name || '';
+        card.appendChild(avatar);
+        card.appendChild(nm);
+        listEl.appendChild(card);
+      });
+    }
+    async function fetchWikiMeta(query) {
       const u = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(query) + '&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilicense=any&format=json&origin=*';
+        encodeURIComponent(query) + '&gsrlimit=1&prop=pageimages|pageprops&piprop=thumbnail&pithumbsize=500&pilicense=any&format=json&origin=*';
       const r = await fetch(u);
-      if (!r.ok) return '';
+      if (!r.ok) return { poster: '', qid: '' };
       const d = await r.json();
       const pages = d && d.query && d.query.pages;
-      if (!pages) return '';
+      if (!pages) return { poster: '', qid: '' };
       const first = Object.values(pages)[0];
-      return (first && first.thumbnail && first.thumbnail.source) || '';
+      return {
+        poster: (first && first.thumbnail && first.thumbnail.source) || '',
+        qid: (first && first.pageprops && first.pageprops.wikibase_item) || ''
+      };
+    }
+    async function fetchWikidataCast(qid) {
+      if (!qid) return [];
+      try {
+        const r1 = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + encodeURIComponent(qid) + '&props=claims&format=json&origin=*');
+        if (!r1.ok) return [];
+        const d1 = await r1.json();
+        const castIds = ((d1.entities && d1.entities[qid] && d1.entities[qid].claims && d1.entities[qid].claims.P161) || [])
+          .slice(0, 6).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id).filter(Boolean);
+        if (!castIds.length) return [];
+        const r2 = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + castIds.join('|') + '&props=labels|claims&languages=tr|en&format=json&origin=*');
+        if (!r2.ok) return [];
+        const d2 = await r2.json();
+        return castIds.map(id => {
+          const ent = d2.entities && d2.entities[id];
+          if (!ent) return null;
+          const name = (ent.labels && ((ent.labels.tr && ent.labels.tr.value) || (ent.labels.en && ent.labels.en.value))) || '';
+          const file = ent.claims && ent.claims.P18 && ent.claims.P18[0] && ent.claims.P18[0].mainsnak && ent.claims.P18[0].mainsnak.datavalue && ent.claims.P18[0].mainsnak.datavalue.value;
+          const img = file ? ('https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=200') : '';
+          return name ? { name, img } : null;
+        }).filter(Boolean);
+      } catch (e) { return []; }
     }
     async function loadDetailPoster(item) {
       showModalPoster('', '');
+      renderModalCast([]);
       const cache = getPosterCache();
-      if (cache[String(item.id)]) {
+      const cached = cache[String(item.id)];
+      if (cached && typeof cached === 'object') {
         if (selectedMovieId === item.id) {
-          showModalPoster(cache[String(item.id)], item.title);
+          if (cached.poster) showModalPoster(cached.poster, item.title);
+          if (cached.cast) renderModalCast(cached.cast);
         }
         return;
       }
@@ -1941,25 +2068,44 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         .replace(/\s*\((?:film|dizi|korece|tayvan|arjantin|tayland|found footage|20\d\d|19\d\d)\)/gi, '')
         .trim();
       let posterUrl = '';
+      let cast = [];
+      let qid = '';
       try {
         if (item.type === 'Dizi') {
-          const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle));
+          const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle) + '&embed=cast');
           if (r.ok) {
             const d = await r.json();
             posterUrl = (d && d.image && (d.image.medium || d.image.original)) || '';
+            const rawCast = (d && d._embedded && d._embedded.cast) || [];
+            const seen = new Set();
+            cast = rawCast.map(c => ({
+              name: c && c.person && c.person.name,
+              img: (c && c.person && c.person.image && (c.person.image.medium || c.person.image.original)) || ''
+            })).filter(c => c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 6);
           }
         }
-        if (!posterUrl) {
+        if (!posterUrl || !cast.length) {
           const suffix = item.type === 'Dizi' ? ' TV series' : (item.type === 'Belgesel' ? ' documentary' : ' film');
-          posterUrl = await fetchWikiThumb(cleanTitle + suffix);
+          const m1 = await fetchWikiMeta(cleanTitle + suffix);
+          if (!posterUrl) posterUrl = m1.poster;
+          qid = m1.qid;
+          if (!posterUrl && !qid) {
+            const m2 = await fetchWikiMeta(cleanTitle);
+            if (!posterUrl) posterUrl = m2.poster;
+            qid = m2.qid;
+          }
         }
-        if (!posterUrl) {
-          posterUrl = await fetchWikiThumb(cleanTitle);
+        if (posterUrl && selectedMovieId === item.id) {
+          showModalPoster(posterUrl, item.title);
+        }
+        if (!cast.length && qid) {
+          cast = await fetchWikidataCast(qid);
         }
       } catch (e) {}
-      setPosterCache(item.id, posterUrl || '');
-      if (posterUrl && selectedMovieId === item.id) {
-        showModalPoster(posterUrl, item.title);
+      setPosterCache(item.id, { poster: posterUrl || '', cast: cast });
+      if (selectedMovieId === item.id) {
+        if (posterUrl) showModalPoster(posterUrl, item.title);
+        if (cast.length) renderModalCast(cast);
       }
     }
 
