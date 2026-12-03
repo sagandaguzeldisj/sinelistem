@@ -727,7 +727,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div id="modal-cast-list" class="flex items-start gap-3 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <!-- QUICK EXTERNAL LINKS (TRAILER & IMDB) -->
+      <!-- QUICK EXTERNAL LINKS (TRAILER, IMDB & JUSTWATCH TR) -->
       <div class="grid grid-cols-2 gap-2">
         <a id="modal-trailer-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
           <svg class="w-4 h-4 text-rose-400" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
@@ -738,6 +738,9 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <span>Sayfasına Git</span>
         </a>
       </div>
+      <a id="modal-justwatch-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95">
+        <span>📺 Nerede İzlenir? (JustWatch TR)</span>
+      </a>
       <button id="modal-reroll-btn" type="button" onclick="pickRandomMovie(true)" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
         <span>🎲 Beğenmedim, Başka Öner</span>
       </button>
@@ -1789,6 +1792,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (trailerLink) trailerLink.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(item.title + (item.year ? ' ' + item.year : '') + ' türkçe fragman');
       const imdbLink = document.getElementById('modal-imdb-link');
       if (imdbLink) imdbLink.href = item.imdbId ? ('https://www.imdb.com/title/' + encodeURIComponent(item.imdbId) + '/') : ('https://www.imdb.com/find/?q=' + encodeURIComponent(item.title));
+      const jwLink = document.getElementById('modal-justwatch-link');
+      if (jwLink) {
+        const cleanJw = (item.title || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+        jwLink.href = 'https://www.justwatch.com/tr/arama?q=' + encodeURIComponent(cleanJw || item.title || '');
+      }
 
       // Favorite state
       updateModalFavButton(!!item.favorite);
