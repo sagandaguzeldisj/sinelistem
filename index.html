@@ -486,13 +486,13 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           </span>
           <button type="button" onclick="addCustomTag()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-0.5 transition mr-2">+ Etiket</button>
           <button onclick="toggleCategories()" class="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-0.5 transition">
-            <span id="category-toggle-text">Küçült</span>
-            <svg id="category-toggle-icon" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+            <span id="category-toggle-text">Genişlet (12)</span>
+            <svg id="category-toggle-icon" class="w-3.5 h-3.5 transition-transform rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
           </button>
         </div>
 
         <!-- CATEGORIES GRID -->
-        <div id="categories-grid" class="transition-all duration-200">
+        <div id="categories-grid" class="hidden transition-all duration-200">
           <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-12 gap-1.5 md:gap-2">
           <button onclick="setTagFilter('all')" data-tag="all" class="tag-btn h-8 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap bg-rose-500/20 text-rose-300 border border-rose-500/40 transition active:scale-95 shadow-sm">
             ✨ Tümü
@@ -1019,7 +1019,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let currentSort = 'imdb-desc';     // Default sort by highest IMDb rating!
     let selectedMovieId = null;
     let quickRateMovieId = null;
-    let categoriesExpanded = true;
+    let categoriesExpanded = false;
     let quickFilters = { imdb8: false, short100: false, rated: false, noted: false };
     let renderLimit = 48;
     let loadMoreIO = null;
