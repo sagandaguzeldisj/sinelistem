@@ -230,18 +230,12 @@
     html[data-theme="oled"] #mobile-bottom-nav { border-color: rgba(99, 102, 241, 0.45) !important; }
     html[data-theme="cinema"] #mobile-bottom-nav { border-color: rgba(245, 158, 11, 0.45) !important; }
     html[data-theme="emerald"] #mobile-bottom-nav { border-color: rgba(16, 185, 129, 0.45) !important; }
-    #mobile-bottom-nav .status-tab-btn { border: 1.5px solid rgba(148, 163, 184, 0.25); border-radius: 18px; background: rgba(15, 23, 42, 0.55); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="to_watch"] { border-color: rgba(244, 63, 94, 0.35); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="watched"] { border-color: rgba(16, 185, 129, 0.35); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="dropped"] { border-color: rgba(245, 158, 11, 0.35); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="favorites"] { border-color: rgba(251, 191, 36, 0.35); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="past"] { border-color: rgba(139, 92, 246, 0.35); }
-    #mobile-bottom-nav .status-tab-btn.fx-pill { border-width: 1.5px; border-radius: 18px; }
-    #mobile-bottom-nav .status-tab-btn[data-tab="to_watch"].fx-pill { border-color: rgba(244, 63, 94, 0.85); background: rgba(244, 63, 94, 0.14); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="watched"].fx-pill { border-color: rgba(16, 185, 129, 0.85); background: rgba(16, 185, 129, 0.14); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="dropped"].fx-pill { border-color: rgba(245, 158, 11, 0.85); background: rgba(245, 158, 11, 0.14); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="favorites"].fx-pill { border-color: rgba(251, 191, 36, 0.85); background: rgba(251, 191, 36, 0.14); }
-    #mobile-bottom-nav .status-tab-btn[data-tab="past"].fx-pill { border-color: rgba(139, 92, 246, 0.85); background: rgba(139, 92, 246, 0.14); }
+    #mobile-bottom-nav .status-tab-btn.fx-pill { border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; }
+    #mobile-bottom-nav .status-tab-btn[data-tab="to_watch"].fx-pill { border-color: rgba(244, 63, 94, 0.45); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="watched"].fx-pill { border-color: rgba(16, 185, 129, 0.45); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="dropped"].fx-pill,
+    #mobile-bottom-nav .status-tab-btn[data-tab="favorites"].fx-pill { border-color: rgba(245, 158, 11, 0.45); }
+    #mobile-bottom-nav .status-tab-btn[data-tab="past"].fx-pill { border-color: rgba(139, 92, 246, 0.45); }
         
 /* === FX.CSS === */
 /* SineListem animasyonları */
@@ -646,7 +640,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
 
   <!-- BOTTOM FIXED NAVIGATION (Floating Oval Dock) -->
   <nav id="mobile-bottom-nav" class="fixed bottom-2.5 inset-x-3 z-30 glass-bottom md:hidden rounded-[26px] border border-indigo-400/40 shadow-2xl">
-    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-1.5 px-2 py-2">
+    <div class="relative max-w-md mx-auto grid grid-cols-5 gap-0.5 px-2 py-1.5">
       <!-- İzleyeceklerim Tab -->
       <button onclick="setStatusTab('to_watch')" data-tab="to_watch" class="status-tab-btn flex flex-col items-center py-2 px-1 rounded-2xl text-rose-400 bg-rose-500/10 transition active:scale-95">
         <div class="relative">
