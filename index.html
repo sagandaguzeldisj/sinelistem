@@ -432,6 +432,12 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
             <span class="hidden sm:inline">Ne İzlesem?</span>
           </button>
 
+          <!-- Evening Wizard Button -->
+          <button onclick="openWizardModal()" title="Akşam Ne İzlesek? Sihirbazı (W)" class="h-8 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition cursor-pointer">
+            <span class="text-sm leading-none">🎯</span>
+            <span class="hidden md:inline">Sihirbaz</span>
+          </button>
+
           <!-- Statistics / Manage Button -->
           <button onclick="openStatsModal()" title="İstatistik & Veri Yönetimi" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition active:scale-95 border border-slate-700/60">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -555,6 +561,7 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <button type="button" onclick="toggleQuickFilter('thisMonth')" data-qfilter="thisMonth" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📅 Bu Ay</button>
           <button type="button" onclick="toggleQuickFilter('rated')" data-qfilter="rated" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">🌟 Puanlı</button>
           <button type="button" onclick="toggleQuickFilter('noted')" data-qfilter="noted" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📝 Notlu</button>
+          <button type="button" onclick="toggleQuickFilter('pinned')" data-qfilter="pinned" class="qfilter-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 border border-slate-700/70 hover:text-white transition active:scale-95">📌 Bu Hafta</button>
         </div>
         
         <div class="flex items-center space-x-1.5 ml-auto">
@@ -705,6 +712,10 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Modal Pin Button (Bu Hafta İzle) -->
+          <button id="modal-pin-btn" onclick="togglePinFromModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 hover:text-sky-300 flex items-center justify-center transition active:scale-90 text-sm" title="Bu Hafta İzleyeceklerime Sabitle">
+            📌
+          </button>
           <!-- Modal Edit Button -->
           <button onclick="editMovieFromModal()" class="w-9 h-9 rounded-full bg-slate-800 text-slate-400 hover:text-indigo-300 flex items-center justify-center transition active:scale-90" title="Yapımı Düzenle">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -755,9 +766,14 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
           <span>Sayfasına Git</span>
         </a>
       </div>
-      <a id="modal-justwatch-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95">
-        <span>📺 Nerede İzlenir? (JustWatch TR)</span>
-      </a>
+      <div class="grid grid-cols-2 gap-2">
+        <a id="modal-justwatch-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+          <span>📺 Nerede İzlenir?</span>
+        </a>
+        <button type="button" onclick="shareMovieCardPng()" class="py-2.5 px-3 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+          <span>📸 Puan Kartı İndir</span>
+        </button>
+      </div>
       <button id="modal-reroll-btn" type="button" onclick="pickRandomMovie(true)" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
         <span>🎲 Beğenmedim, Başka Öner</span>
       </button>
@@ -923,6 +939,54 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
     </div>
   </div>
 
+  <!-- EVENING WIZARD MODAL (AKŞAM NE İZLESEK?) -->
+  <div id="wizard-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden flex items-end md:items-center justify-center md:p-6 transition-opacity" onclick="closeWizardModal(event)">
+    <div class="modal-sheet w-full max-w-lg bg-slate-900 border-t md:border border-slate-700/80 rounded-t-3xl md:rounded-3xl p-5 pb-7 space-y-4 max-h-[90vh] overflow-y-auto md:shadow-2xl" onclick="event.stopPropagation()">
+      <div class="w-12 h-1.5 bg-slate-600 rounded-full mx-auto mb-1 opacity-60 md:hidden"></div>
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-white flex items-center gap-1.5"><span>🎯 Akşam Ne İzlesek?</span></h2>
+        <button type="button" onclick="closeWizardModalDirect()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Mod / Tür</label>
+          <select id="wiz-mood" onchange="runWizard()" class="w-full h-9 px-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 font-semibold">
+            <option value="all">🎲 Fark Etmez</option>
+            <option value="Bilim Kurgu">🚀 Bilim Kurgu</option>
+            <option value="Gerilim">🔪 Gerilim / Gizem</option>
+            <option value="Dram">🎭 Dram</option>
+            <option value="Komedi">😂 Komedi / Romantik</option>
+            <option value="Aksiyon">💥 Aksiyon / Suç</option>
+            <option value="Belgesel">📜 Belgesel</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Vakit / Tip</label>
+          <select id="wiz-time" onchange="runWizard()" class="w-full h-9 px-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 font-semibold">
+            <option value="all">⏱️ Fark Etmez</option>
+            <option value="short">⚡ Kısa (≤105 dk)</option>
+            <option value="long">🍿 Uzun Film</option>
+            <option value="Dizi">📺 Dizi</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Min IMDb</label>
+          <select id="wiz-imdb" onchange="runWizard()" class="w-full h-9 px-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 font-semibold">
+            <option value="7">⭐ 7.0+</option>
+            <option value="8" selected>🔥 8.0+</option>
+            <option value="8.5">🏆 8.5+</option>
+          </select>
+        </div>
+      </div>
+      <div id="wiz-results" class="space-y-2.5"></div>
+      <button type="button" onclick="runWizard()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+        <span>🎲 Başka 3 Öneri Getir</span>
+      </button>
+    </div>
+  </div>
+
   <!-- STATS & DATA MANAGEMENT MODAL -->
   <div id="stats-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden flex items-end md:items-center justify-center md:p-6 transition-opacity" onclick="closeStatsModal(event)">
     <div class="modal-sheet w-full max-w-lg md:max-w-xl bg-slate-900 border-t md:border border-slate-700/80 rounded-t-3xl md:rounded-3xl p-5 md:p-6 pb-8 space-y-4 max-h-[90vh] overflow-y-auto md:shadow-2xl" onclick="event.stopPropagation()">
@@ -971,12 +1035,18 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         <div id="stat-top-tags-list" class="flex flex-wrap gap-1.5"></div>
       </div>
 
-      <!-- SineListem Wrapped (Yıl / Genel Özet Kartı) -->
+      <!-- SineListem Wrapped & İzleme Günlüğü -->
       <div class="space-y-2">
-        <button type="button" onclick="toggleWrappedCard()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-amber-500/20 hover:brightness-110 text-white text-xs font-extrabold border border-indigo-400/35 flex items-center justify-center gap-2 transition active:scale-95">
-          <span>✨ SineListem Özet Kartım (Wrapped)</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="toggleWrappedCard()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-500/20 via-purple-500/20 to-amber-500/20 hover:brightness-110 text-white text-xs font-extrabold border border-indigo-400/35 flex items-center justify-center gap-1.5 transition active:scale-95">
+            <span>✨ Özet Kartım</span>
+          </button>
+          <button type="button" onclick="toggleTimelineCard()" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-xs font-extrabold border border-emerald-400/35 flex items-center justify-center gap-1.5 transition active:scale-95">
+            <span>🗓️ İzleme Günlüğü</span>
+          </button>
+        </div>
         <div id="wrapped-card" class="hidden rounded-2xl p-4 border border-indigo-400/30 bg-gradient-to-br from-slate-950 via-indigo-950/50 to-purple-950/40 space-y-3 shadow-xl"></div>
+        <div id="timeline-card" class="hidden rounded-2xl p-3.5 border border-emerald-500/30 bg-slate-950/85 space-y-2.5 max-h-64 overflow-y-auto"></div>
       </div>
 
       <!-- Theme Selector -->
@@ -1076,7 +1146,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let selectedMovieId = null;
     let quickRateMovieId = null;
     let categoriesExpanded = false;
-    let quickFilters = { imdb8: false, imdb85: false, short100: false, thisMonth: false, rated: false, noted: false };
+    let quickFilters = { imdb8: false, imdb85: false, short100: false, thisMonth: false, rated: false, noted: false, pinned: false };
     let renderLimit = 48;
     let loadMoreIO = null;
     let viewMode = 'card';
@@ -1105,6 +1175,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       renderSyncSettings();
       syncNow();
       checkBackupReminder();
+      initSwipeGestures();
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
       window.addEventListener('focus', () => syncNow());
       window.addEventListener('pageshow', () => syncNow());
@@ -1155,6 +1226,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
               if (u.favorite !== undefined) {
                 m.favorite = u.favorite;
               }
+              if (u.pinned !== undefined) {
+                m.pinned = !!u.pinned;
+              }
               if (u.watchedAt) m.watchedAt = u.watchedAt;
               if (u.ts) m.ts = u.ts;
             }
@@ -1196,7 +1270,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function updateBodyScrollLock() {
-      const anyOpen = ['detail-modal', 'quick-rate-modal', 'add-modal', 'stats-modal'].some(id => {
+      const anyOpen = ['detail-modal', 'quick-rate-modal', 'add-modal', 'stats-modal', 'wizard-modal'].some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
       });
@@ -1250,6 +1324,31 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function toggleFavoriteFromModal() {
       if (!selectedMovieId) return;
       toggleFavorite(selectedMovieId);
+    }
+
+    function togglePin(id) {
+      const item = movies.find(m => m.id === id);
+      if (!item) return;
+      item.pinned = !item.pinned;
+      saveData();
+      renderApp();
+      if (selectedMovieId === id) updateModalPinButton(!!item.pinned);
+      showToast(item.pinned ? `📌 "${item.title}" Bu Hafta listene sabitlendi` : `"${item.title}" sabitlemeden çıkarıldı`);
+    }
+
+    function togglePinFromModal() {
+      if (!selectedMovieId) return;
+      togglePin(selectedMovieId);
+    }
+
+    function updateModalPinButton(isPinned) {
+      const btn = document.getElementById('modal-pin-btn');
+      if (!btn) return;
+      if (isPinned) {
+        btn.classList.add('bg-sky-500/25', 'border', 'border-sky-400/50', 'text-sky-200');
+      } else {
+        btn.classList.remove('bg-sky-500/25', 'border', 'border-sky-400/50', 'text-sky-200');
+      }
     }
 
     function updateModalFavButton(isFav) {
@@ -1315,12 +1414,17 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         }
         if (quickFilters.rated && (!m.rating || Number(m.rating) <= 0)) return false;
         if (quickFilters.noted && (!m.userNote || !m.userNote.trim())) return false;
+        if (quickFilters.pinned && !m.pinned) return false;
 
         return true;
       });
 
-      // 2. Sort (IMDb Desc, IMDb Asc, etc.)
+      // 2. Sort (Pinned first on to_watch, then selected sort)
       filtered.sort((a, b) => {
+        if (currentStatusTab === 'to_watch') {
+          const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+          if (pinDiff !== 0) return pinDiff;
+        }
         if (currentSort === 'imdb-desc') return (b.imdb || 0) - (a.imdb || 0);
         if (currentSort === 'imdb-asc') return (a.imdb || 0) - (b.imdb || 0);
         if (currentSort === 'year-desc') return (b.year || 0) - (a.year || 0);
@@ -1418,6 +1522,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         // Format pill icon
         let typePill = item.type === 'Film' ? '🎬' : (item.type === 'Dizi' ? '📺' : '📜');
         const yearBadge = item.year ? ` (${Number(item.year)})` : '';
+        const pinBadgeHtml = item.pinned
+          ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/40">📌 Bu Hafta</span>`
+          : '';
 
         // IMDb badge on card (Yellow & High Contrast)
         let imdbBadge = item.imdb ? `
@@ -1496,6 +1603,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
                     <span>•</span>
                     <span>${escapeHtml(item.duration || 'Belirsiz')}</span>
                     ${imdbBadge}
+                    ${pinBadgeHtml}
                     <span class="text-slate-400 font-mono text-[11px]">#${Number(item.id)}</span>
                   </div>
                   <!-- MOVIE TITLE -->
@@ -1969,8 +2077,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         jwLink.href = 'https://www.justwatch.com/tr/arama?q=' + encodeURIComponent(cleanJw || item.title || '');
       }
 
-      // Favorite state
+      // Favorite & Pin state
       updateModalFavButton(!!item.favorite);
+      updateModalPinButton(!!item.pinned);
 
       // Tags
       const tagsContainer = document.getElementById('modal-tags');
@@ -2767,9 +2876,227 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
       document.getElementById('stat-avg-rating').textContent = avg !== '-' ? `${avg} ⭐` : '-';
       renderWrappedCard();
+      renderTimelineCard();
 
       document.getElementById('stats-modal').classList.remove('hidden');
       updateBodyScrollLock();
+    }
+
+    function toggleTimelineCard() {
+      const card = document.getElementById('timeline-card');
+      if (!card) return;
+      if (card.classList.contains('hidden')) renderTimelineCard();
+      card.classList.toggle('hidden');
+    }
+
+    function renderTimelineCard() {
+      const card = document.getElementById('timeline-card');
+      if (!card) return;
+      const watched = movies.filter(m => m.status === 'watched' && (m.watchedAt || m.ts));
+      if (!watched.length) {
+        card.innerHTML = '<p class="text-xs text-slate-400">Henüz tarihli izleme kaydı yok.</p>';
+        return;
+      }
+      const groups = new Map();
+      const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      watched.sort((a, b) => (b.watchedAt || b.ts || 0) - (a.watchedAt || a.ts || 0)).forEach(m => {
+        const d = new Date(m.watchedAt || m.ts);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = `${months[d.getMonth()]} ${d.getFullYear()}`;
+        if (!groups.has(key)) groups.set(key, { label, items: [] });
+        groups.get(key).items.push(m);
+      });
+      card.innerHTML = Array.from(groups.values()).slice(0, 12).map(g => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-300">
+            <span>🗓️ ${escapeHtml(g.label)}</span>
+            <span class="text-slate-400">${g.items.length} yapım</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${g.items.map(m => `<button type="button" onclick="closeStatsModalDirect(); openDetailModal(${Number(m.id)})" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-semibold text-slate-200 transition">${escapeHtml(m.title)}${m.rating ? ` <span class="text-amber-300">⭐${escapeHtml(m.rating)}</span>` : ''}</button>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openWizardModal() {
+      document.getElementById('wizard-modal').classList.remove('hidden');
+      updateBodyScrollLock();
+      runWizard();
+    }
+
+    function closeWizardModal(event) {
+      if (event) event.stopPropagation();
+      closeModalAnimated('wizard-modal');
+    }
+
+    function closeWizardModalDirect() {
+      closeModalAnimated('wizard-modal');
+    }
+
+    function runWizard() {
+      const resEl = document.getElementById('wiz-results');
+      if (!resEl) return;
+      const mood = document.getElementById('wiz-mood')?.value || 'all';
+      const time = document.getElementById('wiz-time')?.value || 'all';
+      const minImdb = Number(document.getElementById('wiz-imdb')?.value || 7);
+
+      let pool = movies.filter(m => m.status === 'to_watch' && Number(m.imdb || 0) >= minImdb);
+      if (mood !== 'all') {
+        const q = mood.toLocaleLowerCase('tr');
+        pool = pool.filter(m => (m.type === mood) || (m.genre || '').toLocaleLowerCase('tr').includes(q) || (m.tags || []).some(t => t.toLocaleLowerCase('tr').includes(q)));
+      }
+      if (time === 'Dizi') {
+        pool = pool.filter(m => m.type === 'Dizi');
+      } else if (time === 'short' || time === 'long') {
+        pool = pool.filter(m => {
+          if (m.type === 'Dizi') return false;
+          const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
+          if (!dm) return false;
+          return time === 'short' ? Number(dm[1]) <= 105 : Number(dm[1]) > 105;
+        });
+      }
+      if (!pool.length) {
+        resEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Bu kriterlere uyan izlenecek yapım bulunamadı; filtreyi biraz genişletmeyi dene.</p>';
+        return;
+      }
+      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+      resEl.innerHTML = shuffled.map(m => `
+        <div onclick="closeWizardModalDirect(); openDetailModal(${Number(m.id)})" class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/90 hover:bg-slate-800/80 border border-slate-800 cursor-pointer transition">
+          ${m.poster ? `<img src="${escapeHtml(m.poster)}" alt="" class="w-12 h-16 rounded-xl object-cover shrink-0 border border-slate-700/70">` : `<div class="w-12 h-16 rounded-xl bg-slate-800 flex items-center justify-center shrink-0 text-lg">${m.type === 'Dizi' ? '📺' : '🎬'}</div>`}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 text-[11px] text-slate-400 font-semibold">
+              <span class="text-amber-300 font-black">⭐ ${escapeHtml(m.imdb || '-')}</span>
+              ${m.year ? `<span>${Number(m.year)}</span>` : ''}
+              <span>${escapeHtml(m.duration || '')}</span>
+            </div>
+            <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(m.title)}</h4>
+            <p class="text-[11px] text-slate-400 line-clamp-1">${escapeHtml(m.genre || m.desc || '')}</p>
+          </div>
+          <span class="text-xs font-bold text-indigo-400 shrink-0">Aç →</span>
+        </div>
+      `).join('');
+    }
+
+    async function shareMovieCardPng() {
+      if (!selectedMovieId) return;
+      const item = movies.find(m => m.id === selectedMovieId);
+      if (!item) return;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 960);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.55, '#1e1b4b');
+      grad.addColorStop(1, '#090d16');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 960);
+
+      // Try drawing poster image if CORS allows
+      if (item.poster) {
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.crossOrigin = 'anonymous';
+            im.onload = () => resolve(im);
+            im.onerror = reject;
+            im.src = item.poster;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(190, 64, 340, 490, 24);
+          ctx.clip();
+          ctx.drawImage(img, 190, 64, 340, 490);
+          ctx.restore();
+        } catch (e) {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.roundRect(190, 64, 340, 490, 24);
+          ctx.fill();
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 54px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(item.type === 'Dizi' ? '📺' : '🎬', 360, 325);
+        }
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px sans-serif';
+      const title = String(item.title || '').slice(0, 34);
+      ctx.fillText(title, 360, 615);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 22px sans-serif';
+      const meta = [item.type, item.year, item.duration, item.imdb ? `IMDb ${item.imdb}` : ''].filter(Boolean).join(' • ');
+      ctx.fillText(meta, 360, 658);
+
+      if (item.rating) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(`⭐ Puanım: ${item.rating} / 10`, 360, 722);
+      }
+
+      if (item.userNote) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'italic 21px sans-serif';
+        ctx.fillText(`"${String(item.userNote).slice(0, 58)}"`, 360, 782);
+      }
+
+      ctx.fillStyle = '#818cf8';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('SineListem ile kaydedildi', 360, 905);
+
+      const fileName = 'sinelistem-' + String(item.title || 'kart').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: item.title });
+            return;
+          } catch (e) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('📸 Puan kartı PNG olarak indirildi!');
+      }, 'image/png');
+    }
+
+    function initSwipeGestures() {
+      const list = document.getElementById('movie-list');
+      if (!list) return;
+      let startX = 0, startY = 0, targetId = null;
+      list.addEventListener('touchstart', (e) => {
+        if (bulkMode || !e.touches || e.touches.length !== 1) return;
+        const card = e.target.closest('[data-card]');
+        if (!card) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        targetId = Number(card.getAttribute('data-card'));
+      }, { passive: true });
+      list.addEventListener('touchend', (e) => {
+        if (!targetId || !e.changedTouches || !e.changedTouches.length) { targetId = null; return; }
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        const id = targetId;
+        targetId = null;
+        if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+        if (dx > 0 && currentStatusTab === 'to_watch') {
+          triggerQuickRate(id);
+        } else if (dx < 0) {
+          toggleFavorite(id);
+        }
+      }, { passive: true });
     }
 
     function toggleWrappedCard() {
@@ -2893,7 +3220,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let syncAgain = false;
     let lastPushedBody = null;
 
-    const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, m.watchedAt || 0,
+    const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, !!m.pinned, m.watchedAt || 0,
       DEFAULT_IDS.has(m.id) ? 0 : [m.title, m.type, m.desc, m.genre, m.duration, m.imdb, m.tags]]);
     const movieKey = m => String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase();
 
@@ -2998,7 +3325,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       movies.forEach(m => {
         if (m.ts) return;
         const touched = DEFAULT_IDS.has(m.id)
-          ? ((m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite)
+          ? ((m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned)
           : true;
         if (touched) m.ts = Date.now();
       });
@@ -3008,7 +3335,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const items = [], custom = [];
       movies.forEach(m => {
         if (DEFAULT_IDS.has(m.id)) {
-          if (m.ts) items.push({ id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, watchedAt: m.watchedAt || 0 });
+          if (m.ts) items.push({ id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 });
         } else {
           custom.push(m);
         }
@@ -3026,6 +3353,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         m.userNote = u.userNote || '';
         m.droppedTime = u.droppedTime || '';
         m.favorite = !!u.favorite;
+        m.pinned = !!u.pinned;
         if (u.watchedAt) m.watchedAt = u.watchedAt;
         m.ts = u.ts;
       };
@@ -3132,9 +3460,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const custom = [];
       movies.forEach(m => {
         if (!defaultIds.has(m.id)) { custom.push(m); return; }
-        const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite;
+        const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned;
         if (touched) {
-          items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, watchedAt: m.watchedAt || 0 });
+          items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 });
         }
       });
       return JSON.stringify({ sinelistem: 1, items: items, custom: custom });
@@ -3150,6 +3478,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (u.droppedTime) m.droppedTime = u.droppedTime;
         if (u.userNote) m.userNote = u.userNote;
         if (u.favorite !== undefined) m.favorite = u.favorite;
+        if (u.pinned !== undefined) m.pinned = !!u.pinned;
         if (u.watchedAt) m.watchedAt = u.watchedAt;
       };
       const mergeById = u => {
@@ -3272,6 +3601,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         closeQuickRateModalDirect();
         closeAddModalDirect();
         closeStatsModalDirect();
+        closeWizardModalDirect();
         return;
       }
       const tag = (e.target && e.target.tagName || '').toLowerCase();
@@ -3280,6 +3610,14 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         e.preventDefault();
         const input = document.getElementById('search-input');
         if (input) { input.focus(); input.select(); }
+        return;
+      }
+      if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'r') pickRandomMovie();
+        else if (k === 'g') toggleViewMode();
+        else if (k === 'w') openWizardModal();
+        else if (e.key === '?') showToast('⌨️ Kısayollar: / Ara • R Zar • G Galeri • W Sihirbaz • Esc Kapat');
       }
     });
 
