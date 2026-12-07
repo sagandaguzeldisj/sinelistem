@@ -3727,6 +3727,14 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (u.favorite !== undefined) m.favorite = u.favorite;
         if (u.pinned !== undefined) m.pinned = !!u.pinned;
         if (u.watchedAt) m.watchedAt = u.watchedAt;
+        if (u.poster) m.poster = u.poster;
+        if (u.year) m.year = u.year;
+        if (u.imdbId) m.imdbId = u.imdbId;
+        if (u.imdb) m.imdb = u.imdb;
+        if (u.duration) m.duration = u.duration;
+        if (u.genre) m.genre = u.genre;
+        if (Array.isArray(u.tags) && u.tags.length) m.tags = u.tags;
+        if (u.type) m.type = u.type;
       };
       const mergeById = u => {
         const m = movies.find(x => x.id === u.id);
