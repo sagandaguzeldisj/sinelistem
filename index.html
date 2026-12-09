@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org https://www.wikidata.org;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org https://www.wikidata.org https://commons.wikimedia.org;">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SineListem">
@@ -1162,6 +1162,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let searchQuery = '';
     let currentSort = 'imdb-desc';     // Default sort by highest IMDb rating!
     let selectedMovieId = null;
+    let detailDraft = null;
     let quickRateMovieId = null;
     let categoriesExpanded = false;
     let quickFilters = { imdb8: false, imdb85: false, short100: false, thisMonth: false, rated: false, noted: false, pinned: false };
@@ -1219,6 +1220,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
 
       const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
+      const isTombBlocked = (m, t) => !!(t && t > (m.ts || 0));
 
       if (stored) {
         try {
@@ -1227,9 +1229,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           const userIds = new Set(userList.map(m => m.id));
           userList.forEach(m => userMap.set(m.id, m));
           
-          // Kullanıcı silmişse (tombstone varsa veya son kaydedilen userList'te yoksa)
+          // Kullanıcı silmişse (tombstone daha yeniyse veya son kaydedilen userList'te yoksa)
           movies = movies.filter(m => {
-            if (tombs.has(movieKey(m))) return false;
+            if (isTombBlocked(m, tombs.get(movieKey(m)))) return false;
             if (!userIds.has(m.id) && userMap.size > 0) return false;
             return true;
           });
@@ -1238,7 +1240,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
             if (userMap.has(m.id)) {
               const u = userMap.get(m.id);
               m.status = u.status || m.status;
-              m.rating = u.rating || m.rating;
+              if (u.rating !== undefined) m.rating = u.rating;
               m.droppedTime = u.droppedTime || m.droppedTime;
               m.userNote = u.userNote || m.userNote;
               if (u.favorite !== undefined) {
@@ -1249,12 +1251,21 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
               }
               if (u.watchedAt) m.watchedAt = u.watchedAt;
               if (u.ts) m.ts = u.ts;
+              if (typeof u.title === 'string' && u.title) m.title = u.title;
+              if (typeof u.type === 'string' && u.type) m.type = u.type;
+              if (u.year !== undefined && u.year !== null) m.year = u.year;
+              if (typeof u.duration === 'string') m.duration = u.duration;
+              if ('imdb' in u) m.imdb = u.imdb;
+              if (typeof u.genre === 'string') m.genre = u.genre;
+              if (Array.isArray(u.tags)) m.tags = u.tags;
+              if (typeof u.desc === 'string') m.desc = u.desc;
+              if (u.poster) m.poster = u.poster;
             }
           });
 
           // Preserve any user-created custom entries
           userList.forEach(u => {
-            if (!tombs.has(movieKey(u)) && !movies.some(m => m.id === u.id)) {
+            if (!isTombBlocked(u, tombs.get(movieKey(u))) && !movies.some(m => m.id === u.id)) {
               movies.push(u);
             }
           });
@@ -1263,15 +1274,49 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         }
       } else {
         // stored yoksa bile mezarlıktaki silinmişleri temizle
-        movies = movies.filter(m => !tombs.has(movieKey(m)));
+        movies = movies.filter(m => !isTombBlocked(m, tombs.get(movieKey(m))));
       }
       initSigs();
       saveData();
     }
 
+    let lastStorageWarnAt = 0;
+    function safeSetStorage(key, val, critical) {
+      try {
+        localStorage.setItem(key, val);
+        return true;
+      } catch (e) {
+        if (key !== POSTER_CACHE_KEY) {
+          try {
+            const pc = getPosterCache();
+            const keys = Object.keys(pc);
+            if (keys.length > 0) {
+              keys.slice(0, Math.ceil(keys.length / 2)).forEach(k => delete pc[k]);
+              localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(pc));
+              try {
+                localStorage.setItem(key, val);
+                return true;
+              } catch (e2) {
+                localStorage.removeItem(POSTER_CACHE_KEY);
+                try {
+                  localStorage.setItem(key, val);
+                  return true;
+                } catch (e3) {}
+              }
+            }
+          } catch (cleanupErr) {}
+        }
+        if (critical && (Date.now() - lastStorageWarnAt > 10000)) {
+          lastStorageWarnAt = Date.now();
+          showToast('⚠️ Tarayıcı hafızası (5 MB) dolu! Değişiklik kaydedilemedi — Ayarlar’dan JSON yedek al.');
+        }
+        return false;
+      }
+    }
+
     function saveData() {
       trackChanges();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+      safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true);
       updateBadgeCounts();
       schedulePush();
     }
@@ -1862,7 +1907,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       try { return JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY) || '[]'); } catch (e) { return []; }
     }
     function saveCustomTags(arr) {
-      try { localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(arr)); } catch (e) {}
+      safeSetStorage(CUSTOM_TAGS_KEY, JSON.stringify(arr), true);
     }
     function addCustomTag() {
       const name = (prompt('Yeni koleksiyon / etiket adı (ör. Rewatch, Hafta Sonu):') || '').trim();
@@ -2075,6 +2120,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       selectedMovieId = id;
       const item = movies.find(m => m.id === id);
       if (!item) return;
+      detailDraft = {
+        id: item.id,
+        status: item.status,
+        watchedAt: item.watchedAt || 0,
+        rating: item.rating || 0
+      };
 
       const rerollBtn = document.getElementById('modal-reroll-btn');
       if (rerollBtn) rerollBtn.classList.toggle('hidden', !fromDice);
@@ -2286,7 +2337,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       try {
         const c = getPosterCache();
         c[String(id)] = data;
-        localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c));
+        try {
+          localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c));
+        } catch (e) {
+          const keys = Object.keys(c).filter(k => k !== String(id));
+          keys.slice(0, Math.ceil(keys.length / 2)).forEach(k => delete c[k]);
+          try { localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c)); } catch (e2) {}
+        }
       } catch (e) {}
     }
     function getResolvedPoster(item) {
@@ -2667,12 +2724,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function setModalStatus(newStatus) {
-      if (!selectedMovieId) return;
+      if (!selectedMovieId || !detailDraft || detailDraft.id !== selectedMovieId) return;
       const item = movies.find(m => m.id === selectedMovieId);
       if (!item) return;
 
-      item.status = newStatus;
-      setWatchedAt(item, newStatus);
+      detailDraft.status = newStatus;
+      setWatchedAt(detailDraft, newStatus);
       updateModalStatusButtons(newStatus);
 
       const dropWrapper = document.getElementById('modal-dropped-wrapper');
@@ -2700,13 +2757,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           </svg>
         `;
         star.onclick = () => {
-          if (!selectedMovieId) return;
-          const item = movies.find(m => m.id === selectedMovieId);
-          if (!item) return;
-
-          // Toggle rating if clicking same star
-          item.rating = (item.rating === i) ? 0 : i;
-          renderModalStarRating(item.rating);
+          if (!selectedMovieId || !detailDraft || detailDraft.id !== selectedMovieId) return;
+          detailDraft.rating = (detailDraft.rating === i) ? 0 : i;
+          renderModalStarRating(detailDraft.rating);
         };
         container.appendChild(star);
       }
@@ -2717,6 +2770,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const item = movies.find(m => m.id === selectedMovieId);
       if (!item) return;
 
+      if (detailDraft && detailDraft.id === selectedMovieId) {
+        item.status = detailDraft.status;
+        if (detailDraft.status === 'to_watch') delete item.watchedAt;
+        else if (detailDraft.watchedAt) item.watchedAt = detailDraft.watchedAt;
+        item.rating = detailDraft.rating;
+      }
       item.userNote = document.getElementById('modal-notes').value.trim();
       item.droppedTime = document.getElementById('modal-dropped-time').value.trim();
 
@@ -2863,11 +2922,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
     function closeDetailModal(event) {
       if (event) event.stopPropagation();
-      closeModalAnimated('detail-modal', () => { selectedMovieId = null; });
+      closeModalAnimated('detail-modal', () => { selectedMovieId = null; detailDraft = null; });
     }
 
     function closeDetailModalDirect() {
-      closeModalAnimated('detail-modal', () => { selectedMovieId = null; });
+      closeModalAnimated('detail-modal', () => { selectedMovieId = null; detailDraft = null; });
     }
 
     function closeQuickRateModal() {
@@ -3013,10 +3072,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           item.tags = tags;
           item.desc = desc;
           if (titleChanged) {
+            removeTombstone(item);
             try {
               const c = getPosterCache();
               delete c[String(item.id)];
-              localStorage.setItem(POSTER_CACHE_KEY, JSON.stringify(c));
+              safeSetStorage(POSTER_CACHE_KEY, JSON.stringify(c), false);
             } catch (e) {}
           }
           saveData();
@@ -3043,9 +3103,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         rating: null,
         userNote: '',
         droppedTime: '',
-        favorite: false
+        favorite: false,
+        ts: Date.now()
       };
 
+      removeTombstone(newMovie);
       movies.unshift(newMovie); // Add to top
       saveData();
       renderApp();
@@ -3460,15 +3522,31 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     const SYNC_CFG_KEY = 'sinelistem_sync_cfg';
     const TOMB_KEY = 'sinelistem_tombs';
     const DEFAULT_IDS = new Set(INITIAL_MOVIES.map(m => m.id));
+    const DEFAULT_BY_ID = new Map(INITIAL_MOVIES.map(m => [m.id, m]));
+    const DEFAULT_META_FIELDS = ['title', 'type', 'year', 'duration', 'imdb', 'genre', 'tags', 'desc', 'poster'];
+    const normBaseTitle = s => String(s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
+    const INIT_TITLE_SET = new Set(INITIAL_MOVIES.map(m => normBaseTitle(m.title)));
+    function isDuplicatePastOfInitial(m) {
+      return !!(m && m.status === 'past' && !m.rating && !m.userNote && !m.favorite && INIT_TITLE_SET.has(normBaseTitle(m.title)));
+    }
+    function isDefaultMetaModified(m) {
+      const def = DEFAULT_BY_ID.get(m.id);
+      if (!def) return false;
+      return DEFAULT_META_FIELDS.some(f => {
+        if (f === 'tags') return JSON.stringify(m.tags || []) !== JSON.stringify(def.tags || []);
+        return (m[f] ?? null) !== (def[f] ?? null);
+      });
+    }
     let lastSig = new Map();
     let suppressTs = false;
     let pushTimer = null;
     let syncing = false;
     let syncAgain = false;
     let lastPushedBody = null;
+    let remoteNeedsCleanup = false;
 
     const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, !!m.pinned, m.watchedAt || 0,
-      DEFAULT_IDS.has(m.id) ? 0 : [m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags]]);
+      m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags, m.poster || '']);
     const movieKey = m => String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase();
 
     function initSigs() { lastSig = new Map(movies.map(m => [m.id, movieSig(m)])); }
@@ -3484,12 +3562,18 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     function getTombs() { try { return JSON.parse(localStorage.getItem(TOMB_KEY) || '[]'); } catch (e) { return []; } }
-    function setTombs(t) { try { localStorage.setItem(TOMB_KEY, JSON.stringify(t)); } catch (e) {} }
+    function setTombs(t) { safeSetStorage(TOMB_KEY, JSON.stringify(t), true); }
     function addTombstone(item) {
       const k = movieKey(item);
       const tombs = getTombs().filter(t => t.k !== k);
       tombs.push({ k: k, ts: Date.now() });
       setTombs(tombs);
+    }
+    function removeTombstone(item) {
+      const k = movieKey(item);
+      const tombs = getTombs();
+      const next = tombs.filter(t => t.k !== k);
+      if (next.length !== tombs.length) setTombs(next);
     }
 
     function getSyncCfg() {
@@ -3521,7 +3605,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         code: document.getElementById('sync-code').value.trim()
       };
       if (!cfg.url || !cfg.key || !cfg.code) { alert('Üç alanı da doldur.'); return; }
-      try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      safeSetStorage(SYNC_CFG_KEY, JSON.stringify(cfg), true);
       lastPushedBody = null;
       syncNow(true);
     }
@@ -3572,7 +3656,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       movies.forEach(m => {
         if (m.ts) return;
         const touched = DEFAULT_IDS.has(m.id)
-          ? ((m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned)
+          ? ((m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned || isDefaultMetaModified(m))
           : true;
         if (touched) m.ts = Date.now();
       });
@@ -3582,7 +3666,19 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const items = [], custom = [];
       movies.forEach(m => {
         if (DEFAULT_IDS.has(m.id)) {
-          if (m.ts) items.push({ id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 });
+          if (m.ts) {
+            const rec = { id: m.id, ts: m.ts, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 };
+            const def = DEFAULT_BY_ID.get(m.id);
+            if (def) {
+              DEFAULT_META_FIELDS.forEach(f => {
+                const changed = f === 'tags'
+                  ? JSON.stringify(m.tags || []) !== JSON.stringify(def.tags || [])
+                  : (m[f] ?? null) !== (def[f] ?? null);
+                if (changed) rec[f] = m[f] ?? null;
+              });
+            }
+            items.push(rec);
+          }
         } else {
           custom.push(m);
         }
@@ -3594,6 +3690,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     function mergeRemote(doc) {
       if (!doc || typeof doc !== 'object') return false;
       let changed = false;
+      remoteNeedsCleanup = false;
       const applyUser = (m, u) => {
         m.status = u.status || m.status;
         m.rating = u.rating || null;
@@ -3602,11 +3699,26 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         m.favorite = !!u.favorite;
         m.pinned = !!u.pinned;
         if (u.watchedAt) m.watchedAt = u.watchedAt;
+        else if (u.status === 'to_watch') delete m.watchedAt;
+        const def = DEFAULT_BY_ID.get(m.id);
+        if (def) {
+          DEFAULT_META_FIELDS.forEach(f => {
+            if (f in u) m[f] = f === 'tags' ? (Array.isArray(u.tags) ? [...u.tags] : []) : u[f];
+            else if (f === 'tags') m.tags = Array.isArray(def.tags) ? [...def.tags] : [];
+            else if (f in def) m[f] = def[f];
+            else delete m[f];
+          });
+        }
         m.ts = u.ts;
       };
       // silinmiş özel yapımlar
       const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
       (doc.tombs || []).forEach(t => { if (!tombs.has(t.k) || tombs.get(t.k) < t.ts) tombs.set(t.k, t.ts); });
+      movies.forEach(m => {
+        const k = movieKey(m);
+        const t = tombs.get(k);
+        if (t && (m.ts || 0) >= t) { tombs.delete(k); remoteNeedsCleanup = true; }
+      });
       const tombArr = Array.from(tombs, ([k, ts]) => ({ k: k, ts: ts }));
       setTombs(tombArr);
       const before = movies.length;
@@ -3621,8 +3733,11 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (m && (u.ts || 0) > (m.ts || 0)) { applyUser(m, u); changed = true; }
       });
       (doc.custom || []).forEach(u => {
-        const t = tombs.get(movieKey(u));
+        if (isDuplicatePastOfInitial(u)) { remoteNeedsCleanup = true; return; }
+        const k = movieKey(u);
+        const t = tombs.get(k);
         if (t && t >= (u.ts || 0)) return;
+        if (t) { tombs.delete(k); setTombs(Array.from(tombs, ([tk, tts]) => ({ k: tk, ts: tts }))); remoteNeedsCleanup = true; }
         const same = movies.find(x => !DEFAULT_IDS.has(x.id) && movieKey(x) === movieKey(u));
         if (same) {
           if ((u.ts || 0) > (same.ts || 0)) { const keepId = same.id; Object.assign(same, JSON.parse(JSON.stringify(u)), { id: keepId }); changed = true; }
@@ -3633,6 +3748,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           changed = true;
         }
       });
+      const beforeDup = movies.length;
+      movies = movies.filter(m => !isDuplicatePastOfInitial(m));
+      if (movies.length !== beforeDup) { changed = true; remoteNeedsCleanup = true; }
       return changed;
     }
 
@@ -3668,10 +3786,10 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (changed) { renderApp(); }
         const doc = buildSyncDoc();
         const body = JSON.stringify(doc);
-        if (hasRemote && !changed && lastPushedBody === null) {
+        if (hasRemote && !changed && !remoteNeedsCleanup && lastPushedBody === null) {
           lastPushedBody = body;
         }
-        if (!hasRemote || changed || body !== lastPushedBody) {
+        if (!hasRemote || changed || remoteNeedsCleanup || body !== lastPushedBody) {
           const p = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_put', {
             method: 'POST',
             headers: jsonHeaders,
@@ -3696,7 +3814,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // damga değiştirmeden ve tekrar göndermeden kaydeder.
     function saveDataLocalOnly() {
       trackChanges();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+      safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true);
       updateBadgeCounts();
     }
 
@@ -3707,9 +3825,19 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const custom = [];
       movies.forEach(m => {
         if (!defaultIds.has(m.id)) { custom.push(m); return; }
-        const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned;
+        const touched = (m.status && m.status !== 'to_watch') || m.rating || m.userNote || m.droppedTime || m.favorite || m.pinned || isDefaultMetaModified(m);
         if (touched) {
-          items.push({ id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 });
+          const rec = { id: m.id, status: m.status, rating: m.rating || 0, userNote: m.userNote || '', droppedTime: m.droppedTime || '', favorite: !!m.favorite, pinned: !!m.pinned, watchedAt: m.watchedAt || 0 };
+          const def = DEFAULT_BY_ID.get(m.id);
+          if (def) {
+            DEFAULT_META_FIELDS.forEach(f => {
+              const changed = f === 'tags'
+                ? JSON.stringify(m.tags || []) !== JSON.stringify(def.tags || [])
+                : (m[f] ?? null) !== (def[f] ?? null);
+              if (changed) rec[f] = m[f] ?? null;
+            });
+          }
+          items.push(rec);
         }
       });
       return JSON.stringify({ sinelistem: 1, items: items, custom: custom });
@@ -3727,29 +3855,34 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (u.favorite !== undefined) m.favorite = u.favorite;
         if (u.pinned !== undefined) m.pinned = !!u.pinned;
         if (u.watchedAt) m.watchedAt = u.watchedAt;
+        if (typeof u.title === 'string' && u.title) m.title = u.title;
+        if (typeof u.desc === 'string') m.desc = u.desc;
         if (u.poster) m.poster = u.poster;
         if (u.year) m.year = u.year;
         if (u.imdbId) m.imdbId = u.imdbId;
-        if (u.imdb) m.imdb = u.imdb;
+        if ('imdb' in u) m.imdb = u.imdb;
         if (u.duration) m.duration = u.duration;
         if (u.genre) m.genre = u.genre;
-        if (Array.isArray(u.tags) && u.tags.length) m.tags = u.tags;
+        if (Array.isArray(u.tags)) m.tags = u.tags;
         if (u.type) m.type = u.type;
       };
       const mergeById = u => {
         const m = movies.find(x => x.id === u.id);
         if (!m) return;
         applyUser(m, u);
+        removeTombstone(m);
         updated++;
       };
       // Özel eklenen yapımlar: numaraya değil ad + türe göre eşleştir, numara çakışırsa yeni numara ver
       const mergeCustom = u => {
+        if (isDuplicatePastOfInitial(u)) return;
         const same = movies.find(x => !defaultIds.has(x.id) && norm(x.title) === norm(u.title) && x.type === u.type);
-        if (same) { applyUser(same, u); updated++; return; }
+        if (same) { applyUser(same, u); removeTombstone(same); updated++; return; }
         const copy = JSON.parse(JSON.stringify(u));
         if (movies.some(x => x.id === copy.id)) {
           copy.id = movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
         }
+        removeTombstone(copy);
         movies.push(copy);
         added++;
       };
@@ -3896,10 +4029,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
 
 // --- DAHA ÖNCE İZLEDİKLERİM SEED ---
     function seedPastMovies() {
-      const normTitle = s => String(s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
-      const initTitleSet = new Set(INITIAL_MOVIES.map(m => normTitle(m.title)));
       const beforeLen = movies.length;
-      movies = movies.filter(m => !(m.status === 'past' && !m.rating && !m.userNote && !m.favorite && initTitleSet.has(normTitle(m.title))));
+      movies = movies.filter(m => !isDuplicatePastOfInitial(m));
       let added = movies.length !== beforeLen;
       if (!PAST_MOVIES.length) {
         if (added) saveDataLocalOnly();
@@ -3920,7 +4051,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           return;
         }
         const rec = Object.assign({ status: 'past', rating: 0, userNote: '', tags: [], imdb: 0 }, p, { status: 'past' });
-        if (tombs.has(movieKey(rec))) return;
+        const t = tombs.get(movieKey(rec));
+        if (t && t > (rec.ts || 0)) return;
         movies.push(rec);
         added = true;
       });
