@@ -136,6 +136,32 @@
       normalizeCustomIds();
       initSigs();
       saveData();
+      repairMetaYears().then(n => { if (n) { saveData(); renderApp(); showToast('🛠️ ' + n + ' yapımın yanlış yazılan yılı düzeltildi'); } }).catch(() => {});
+    }
+
+    // Toplu güncellemenin OMDb'den yanlış yazdığı yılları onarır (bir kez).
+    // Başlangıç listesindeki yıl ile şimdiki yıl arasında büyük fark varsa ikinci bir kaynağa sorar;
+    // ikinci kaynak başlangıçtaki yılı doğruluyorsa ona döner.
+    async function repairMetaYears() {
+      const FLAG = 'sinelistem_year_fix_v1';
+      try { if (localStorage.getItem(FLAG)) return 0; } catch (e) { return 0; }
+      const src = new Map();
+      INITIAL_MOVIES.forEach(d => src.set(d.id, d));
+      PAST_MOVIES.forEach(d => src.set(d.id, d));
+      const suspects = movies.filter(m => {
+        const d = src.get(m.id);
+        return d && d.year && m.year && m.imdbId && m.imdbId === d.imdbId && Math.abs(Number(m.year) - Number(d.year)) > 1;
+      });
+      let fixed = 0, unsure = 0;
+      for (const m of suspects) {
+        const d = src.get(m.id);
+        const vy = await verifiedYear(m.imdbId, m.type === 'Dizi');
+        if (!vy) { unsure++; continue; }
+        if (Math.abs(vy - Number(d.year)) <= 1 && movies.includes(m)) { m.year = d.year; fixed++; }
+      }
+      // Kaynaklara ulaşılamadıysa bir dahaki açılışta tekrar dene
+      if (!unsure) { try { localStorage.setItem(FLAG, String(fixed)); } catch (e) {} }
+      return fixed;
     }
 
     let lastStorageWarnAt = 0;
@@ -1845,6 +1871,29 @@
       return x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1);
     }
 
+    // Yapımın ilk yayın yılı, OMDb dışında bir kaynaktan (TMDB, yoksa Wikidata)
+    async function verifiedYear(imdbId, isSeries) {
+      if (!/^tt\d+$/.test(imdbId || '')) return null;
+      try {
+        if (getTmdbKey()) {
+          const f = await tmdbGet('/find/' + imdbId, { external_source: 'imdb_id' });
+          const hit = f && (isSeries ? ((f.tv_results || [])[0] || (f.movie_results || [])[0]) : ((f.movie_results || [])[0] || (f.tv_results || [])[0]));
+          const y = hit && yearOf(hit.release_date || hit.first_air_date);
+          if (y) return y;
+        }
+      } catch (e) {}
+      try {
+        const qid = await wikidataQidByImdb(imdbId);
+        if (!qid) return null;
+        const e = await fetchJson('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + qid + '&props=claims&format=json&origin=*');
+        const c = e && e.entities && e.entities[qid] && e.entities[qid].claims;
+        const years = ['P577', 'P580'].flatMap(p => ((c && c[p]) || []).map(x => {
+          try { return yearOf(x.mainsnak.datavalue.value.time); } catch (err) { return null; }
+        })).filter(Boolean);
+        return years.length ? Math.min.apply(null, years) : null;   // ilk gösterim yılı
+      } catch (e) { return null; }
+    }
+
     // Aynı yapım mı? OMDb bazen yapım yılı yerine ABD'de gösterim yılını verir (Mr. Nobody 2009 → 2013 gibi);
     // bu yüzden yıl tutmazsa isim ya da süre de kontrol edilir.
     function durationMinutes(text) {
@@ -1923,7 +1972,17 @@
       const upd = {};
       if (imdbId && imdbId !== item.imdbId) upd.imdbId = imdbId;
       const y = om ? yearOf(om.Year) : yearOf(tv && tv.premiered);
-      if (y && !keep.year && y !== Number(item.year)) upd.year = y;
+      if (y && !keep.year && y !== Number(item.year)) {
+        const myY = Number(item.year) || 0;
+        if (!myY || Math.abs(y - myY) <= 1) {
+          upd.year = y;
+        } else {
+          // OMDb bazen başka ülkedeki gösterim yılını verir (7. Koğuştaki Mucize 2019 → 2025 gibi).
+          // Büyük farkta ikinci bir kaynağa sor; o da bizimkinden farklı diyorsa değiştir.
+          const vy = await verifiedYear(imdbId, seriesLike);
+          if (vy && vy !== myY && Math.abs(vy - y) <= 1) upd.year = vy;
+        }
+      }
       if (om && !keep.imdb) {
         const r = parseFloat(om.imdbRating);
         if (r > 0 && r !== Number(item.imdb)) upd.imdb = r;
