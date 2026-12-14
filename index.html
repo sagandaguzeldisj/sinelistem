@@ -571,7 +571,17 @@
       <div class="space-y-3">
         <div>
           <label class="text-xs font-bold text-slate-400 block mb-1">Film / Dizi Adı *</label>
-          <input id="new-title" type="text" placeholder="Örn: Inception, Dark, Interstellar..." class="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500">
+          <input id="new-title" type="text" autocomplete="off" oninput="onAddTitleInput()" onblur="setTimeout(hideAddSuggest, 250)" placeholder="Örn: Inception, Dark, Interstellar..." class="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500">
+          <p id="add-suggest-hint" class="text-[10px] text-slate-500 mt-1"></p>
+          <div id="add-suggest" class="hidden mt-1.5 max-h-80 overflow-y-auto rounded-xl bg-slate-900 border border-slate-700 divide-y divide-slate-800"></div>
+          <div id="add-picked" class="hidden mt-2 flex items-center gap-2.5 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+            <img id="add-picked-poster" alt="" class="w-10 h-14 object-cover rounded-md bg-slate-900 shrink-0">
+            <div class="min-w-0 flex-1">
+              <p id="add-picked-text" class="text-[11px] font-bold text-emerald-300 truncate"></p>
+              <p id="add-picked-sub" class="text-[10px] text-slate-300 leading-snug"></p>
+            </div>
+            <button type="button" onclick="clearAddPick(true)" aria-label="Seçimi kaldır" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs shrink-0">✕</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -701,6 +711,8 @@
         <div class="bg-slate-950 p-2.5 rounded-2xl border border-slate-800">
           <span class="text-[10px] text-slate-400 font-bold uppercase block">Tahmini İzleme Süresi</span>
           <span id="stat-watch-time" class="text-sm font-black text-indigo-300">0 sa</span>
+          <span id="stat-watch-breakdown" class="hidden block text-[11px] leading-snug text-slate-300 font-semibold mt-1"></span>
+          <span id="stat-watch-time-note" class="hidden block text-[10px] leading-tight text-amber-300/80 mt-1"></span>
         </div>
         <div class="bg-slate-950 p-2.5 rounded-2xl border border-slate-800">
           <span class="text-[10px] text-slate-400 font-bold uppercase block">Yarıda Kalan</span>

@@ -116,6 +116,7 @@
               if (u.plotEn) m.plotEn = u.plotEn;
               if (u.metaAt) m.metaAt = u.metaAt;
               if (u.metaFull) m.metaFull = true;
+              if (u.metaV) m.metaV = u.metaV;
               if (u.tvmazeId) m.tvmazeId = u.tvmazeId;
             }
           });
@@ -134,6 +135,7 @@
         movies = movies.filter(m => !isTombBlocked(m, tombs.get(movieKey(m))));
       }
       normalizeCustomIds();
+      normalizeAllTags();
       initSigs();
       saveData();
       repairMetaYears().then(n => { if (n) { saveData(); renderApp(); showToast('🛠️ ' + n + ' yapımın yanlış bilgisi düzeltildi'); } }).catch(() => {});
@@ -212,6 +214,7 @@
     }
 
     function saveData() {
+      normalizeAllTags();
       trackChanges();
       safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true);
       updateBadgeCounts();
@@ -348,9 +351,7 @@
 
         // Tag filter
         if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLocaleLowerCase('tr').includes(currentTagFilter.toLocaleLowerCase('tr'));
-          if (!matchTag && !matchGenre) return false;
+          if (!(Array.isArray(m.tags) && m.tags.includes(currentTagFilter))) return false;
         }
 
         // Search query
@@ -807,6 +808,81 @@
       saveData();
       renderApp();
       showToast(action === 'watched' ? `✓ ${count} yapım izlendi yapıldı` : `⭐ ${count} yapım favorilere eklendi`);
+    }
+
+    // "Bilim kurgu / Gerilim" → ["Bilim Kurgu", "Gerilim"]: listede zaten olan etiket adlarıyla eşleştirir
+    // --- TÜR / ETİKET DÜZENİ ---
+    // Ana türler tek bir yazılışla tutulur: "drama", "Bilim kurgu", "korku.", "Psikolojik gerilim"
+    // gibi farklı yazılışlar aynı türe bağlanır. Filtre, istatistik ve öneriler hep bu listeye bakar.
+    const MAIN_TAGS = ['Dram', 'Gerilim', 'Gizem', 'Bilim Kurgu', 'Suç', 'Korku', 'Aksiyon', 'Komedi', 'Romantik', 'Macera',
+      'Fantastik', 'Biyografi', 'Belgesel', 'Aile', 'Müzikal', 'Savaş', 'Tarih', 'Western', 'Animasyon', 'Spor',
+      'Zaman Döngüsü', 'Ters Köşe', 'Hayatta Kalma'];
+    const TAG_SYNONYMS = {
+      'drama': ['Dram'], 'dram': ['Dram'], 'genç dram': ['Dram'], 'tıbbi dram': ['Dram'], 'romantik drama': ['Romantik', 'Dram'],
+      'romantik dram': ['Romantik', 'Dram'], 'romantik komedi': ['Romantik', 'Komedi'], 'kara komedi': ['Komedi'], 'hiciv': ['Komedi'],
+      'psikolojik gerilim': ['Gerilim'], 'psikolojik korku': ['Korku'], 'gotik korku': ['Korku'], 'slasher': ['Korku'],
+      'bilim kurgu': ['Bilim Kurgu'], 'bilim-kurgu': ['Bilim Kurgu'], 'bilimkurgu': ['Bilim Kurgu'], 'distopya': ['Bilim Kurgu'],
+      'cyberpunk': ['Bilim Kurgu'], 'bilim kurgu & fantazi': ['Bilim Kurgu', 'Fantastik'], 'fantazi': ['Fantastik'],
+      'aksiyon & macera': ['Aksiyon', 'Macera'], 'savaş & politik': ['Savaş'], 'süper kahraman': ['Aksiyon'],
+      'soygun': ['Suç'], 'noir': ['Suç'], 'gerçek suç': ['Suç'], 'belgesel dizi': ['Belgesel'], 'biyografik': ['Biyografi'],
+      'tarihi': ['Tarih'], 'vahşi batı': ['Western'], 'müzik': ['Müzikal'], 'çocuklar': ['Aile'],
+      'tv film': [], 'pembe dizi': [], 'gerçeklik': [], 'talk': [], 'haber': [], 'genel': []
+    };
+    let tagKnownCache = null, tagKnownCustom = '';
+    function tagKnownMap() {
+      const custom = getCustomTags();
+      const sig = custom.join('\u0001');
+      if (tagKnownCache && tagKnownCustom === sig) return tagKnownCache;
+      const known = new Map();
+      INITIAL_MOVIES.concat(PAST_MOVIES).forEach(m => (m.tags || []).forEach(t => known.set(t.toLocaleLowerCase('tr'), t)));
+      MAIN_TAGS.forEach(t => known.set(t.toLocaleLowerCase('tr'), t));
+      custom.forEach(t => known.set(t.toLocaleLowerCase('tr'), t));
+      tagKnownCache = known; tagKnownCustom = sig;
+      return known;
+    }
+    function cleanTagWord(t) {
+      return String(t || '').replace(/\([^)]*\)/g, ' ').replace(/[.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    // strict: yalnızca bilinen türleri döndürür (tür yazısından etiket çıkarırken)
+    function splitGenreToTags(text, strict) {
+      const known = tagKnownMap();
+      const out = [];
+      const add = x => { if (x && !out.includes(x)) out.push(x); };
+      const one = raw => {
+        const t = cleanTagWord(raw);
+        if (!t) return;
+        const k = t.toLocaleLowerCase('tr');
+        if (TAG_SYNONYMS[k]) { TAG_SYNONYMS[k].forEach(add); return; }
+        const name = known.get(k) || known.get(k.replace(/-/g, ' '));
+        if (name) { add(name); return; }
+        if (k.includes('&')) { k.split('&').forEach(one); return; }
+        if (!strict) add(t.charAt(0).toLocaleUpperCase('tr') + t.slice(1));
+      };
+      String(text || '').split(/[,/|]+/).forEach(one);
+      return out;
+    }
+    // Bir yapımın etiketlerini düzenler: yazılışları birleştirir, tür yazısında olan ana türleri ekler.
+    // Aynı girdiye hep aynı sonucu verir; kaç kez çalışırsa çalışsın değişmez.
+    function normalizeItemTags(m) {
+      if (!m) return false;
+      const before = Array.isArray(m.tags) ? m.tags : [];
+      const customLower = new Set(getCustomTags().map(t => t.toLocaleLowerCase('tr')));
+      const out = [];
+      const add = x => { if (x && !out.includes(x)) out.push(x); };
+      before.forEach(t => {
+        if (customLower.has(String(t).toLocaleLowerCase('tr'))) add(tagKnownMap().get(String(t).toLocaleLowerCase('tr')) || t);
+        else splitGenreToTags(t, false).forEach(add);
+      });
+      splitGenreToTags(m.genre, true).forEach(add);
+      if (m.type === 'Belgesel') add('Belgesel');
+      if (out.length === before.length && out.every((x, i) => x === before[i])) return false;
+      m.tags = out;
+      return true;
+    }
+    function normalizeAllTags() {
+      let n = 0;
+      movies.forEach(m => { if (normalizeItemTags(m)) n++; });
+      return n;
     }
 
     function getCustomTags() {
@@ -1716,6 +1792,7 @@
       document.getElementById('new-imdbid').value = '';
       document.getElementById('new-genre').value = '';
       document.getElementById('new-desc').value = '';
+      resetAddSuggest(true);
       document.getElementById('add-modal').classList.remove('hidden');
       updateBodyScrollLock();
     }
@@ -1725,6 +1802,7 @@
       const item = movies.find(m => m.id === selectedMovieId);
       if (!item) return;
       editingMovieId = item.id;
+      resetAddSuggest(false);
       document.getElementById('add-modal-title').textContent = '✏️ Yapımı Düzenle';
       document.getElementById('add-submit-btn').textContent = 'Değişiklikleri Kaydet';
       document.getElementById('new-title').value = item.title || '';
@@ -1831,6 +1909,19 @@
       // Duyurulmuş ama henüz başlamamış sezonlar sayılmaz
       return list.filter(x => x && x.premiereDate && x.premiereDate <= today).length;
     }
+    // Yayınlanmış bölüm sayısı (özel bölümler ve henüz yayınlanmayanlar sayılmaz)
+    async function tvmazeAiredEpisodes(showId) {
+      const list = await fetchJson('https://api.tvmaze.com/shows/' + Number(showId) + '/episodes');
+      if (!Array.isArray(list)) return 0;
+      const today = new Date().toISOString().slice(0, 10);
+      return list.filter(x => x && x.airdate && x.airdate <= today && x.type !== 'significant_special' && x.type !== 'insignificant_special').length;
+    }
+    // Dizi süresi yazısı: "3 sezon · 30 bölüm · 50 dk"
+    function seriesDurationText(seasons, episodes, mins) {
+      return [seasons > 0 ? seasons + ' sezon' : '', episodes > 0 ? episodes + ' bölüm' : '', mins > 0 ? mins + ' dk' : ''].filter(Boolean).join(' · ');
+    }
+    // Bilgi yenilemenin sürümü: 2 = dizilerde bölüm sayısı da alınıyor
+    const META_VERSION = 2;
     async function wikidataQidByImdb(imdbId) {
       if (!/^tt\d+$/.test(imdbId || '')) return '';
       const d = await fetchJson('https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=' +
@@ -1996,7 +2087,7 @@
           }
         }
       }
-      if (!om && !tv) { out.notFound = !out.flag && (hasKey || isSeries); if (!out.needKey) { item.metaAt = Date.now(); item.metaFull = hasKey; } return out; }
+      if (!om && !tv) { out.notFound = !out.flag && (hasKey || isSeries); if (!out.needKey) { item.metaAt = Date.now(); item.metaFull = hasKey; item.metaV = META_VERSION; } return out; }
 
       const upd = {};
       if (imdbId && imdbId !== item.imdbId) upd.imdbId = imdbId;
@@ -2021,11 +2112,9 @@
         let dur = '';
         if (seriesLike) {
           const seasons = tv ? await tvmazeSeasonCount(tv.id) : parseInt(om && om.totalSeasons, 10);
+          const episodes = tv ? await tvmazeAiredEpisodes(tv.id).catch(() => 0) : 0;
           const mins = tv ? (tv.averageRuntime || tv.runtime) : omMin;
-          const parts = [];
-          if (seasons > 0) parts.push(seasons + ' sezon');
-          if (mins > 0) parts.push(mins + ' dk');
-          dur = parts.join(' · ');
+          dur = seriesDurationText(seasons, episodes, mins);
         } else if (omMin > 0) {
           dur = omMin + ' dk';
         }
@@ -2040,6 +2129,7 @@
       if (om && om.Plot && om.Plot !== 'N/A') item.plotEn = String(om.Plot).slice(0, 600);
       item.metaAt = Date.now();
       item.metaFull = hasKey; // anahtarsız kontrolde IMDb puanı bakılmadı
+      item.metaV = META_VERSION;
       Object.keys(upd).forEach(k => {
         out.changes.push({ field: k, from: item[k], to: upd[k] });
         item[k] = upd[k];
@@ -2115,6 +2205,29 @@
       });
       return out.filter(Boolean);
     }
+    // Sadece yayına girmiş sezonlar (duyurulmuş gelecek sezonlar ve "özel bölümler" sayılmaz)
+    function tmdbAiredSeasons(tv) {
+      if (!tv) return 0;
+      const today = new Date().toISOString().slice(0, 10);
+      const aired = (tv.seasons || []).filter(x => x && x.season_number > 0 && x.air_date && x.air_date <= today).length;
+      return aired || tv.number_of_seasons || 0;
+    }
+    function tmdbAiredEpisodes(tv) {
+      if (!tv) return 0;
+      const last = tv.last_episode_to_air;
+      if (last && last.season_number > 0 && last.episode_number > 0) {
+        let n = 0;
+        (tv.seasons || []).forEach(x => { if (x && x.season_number > 0 && x.season_number < last.season_number) n += x.episode_count || 0; });
+        return n + last.episode_number;
+      }
+      return 0;
+    }
+    function tmdbEpisodeMinutes(tv) {
+      if (!tv) return 0;
+      if (Array.isArray(tv.episode_run_time) && tv.episode_run_time[0]) return tv.episode_run_time[0];
+      const last = tv.last_episode_to_air;
+      return (last && last.runtime) || 0;
+    }
     function isInMyList(rec) {
       const t = normTitleLoose(rec.title), o = normTitleLoose(rec.orig);
       return movies.some(m => {
@@ -2123,27 +2236,81 @@
         return yearsMatch(Number(m.year) || extractYearFromTitle(m.title), rec.year);
       });
     }
+    // Öneriler: TMDB'nin hazır "öneriler" listesi az bilinen yapımlarda gelişigüzel olabildiği için
+    // adaylar konu anahtar kelimeleri ve türe göre puanlanır; ortak noktası olmayanlar gösterilmez.
     async function fetchTmdbRecs(imdbId) {
       if (tmdbRecCache.has(imdbId)) return tmdbRecCache.get(imdbId);
       const f = await tmdbGet('/find/' + encodeURIComponent(imdbId), { external_source: 'imdb_id' });
       const mv = f && (f.movie_results || [])[0], tv = f && (f.tv_results || [])[0];
       const hit = mv ? { kind: 'movie', id: mv.id } : (tv ? { kind: 'tv', id: tv.id } : null);
-      let recs = [];
-      if (hit) {
-        const map = x => ({
-          kind: x.media_type || hit.kind, tmdbId: x.id,
-          title: x.title || x.name || '', orig: x.original_title || x.original_name || '', lang: x.original_language || '',
-          year: yearOf(x.release_date || x.first_air_date), vote: Number(x.vote_average) || 0,
-          poster: x.poster_path ? 'https://image.tmdb.org/t/p/w185' + x.poster_path : ''
+      if (!hit) { tmdbRecCache.set(imdbId, []); return []; }
+      const kind = hit.kind;
+      const src = await tmdbGet('/' + kind + '/' + hit.id, { language: 'en-US', append_to_response: 'keywords,recommendations,similar' });
+      if (!src) { tmdbRecCache.set(imdbId, []); return []; }
+      const kwOf = d => (d && (d.keywords || d.results)) || [];
+      const srcGenres = new Set((src.genres || []).map(g => g.id));
+      const srcKw = new Map(kwOf(src.keywords).map(k => [k.id, k.name]));
+      const pool = new Map();
+      const add = (x, tag) => {
+        if (!x || !x.id || x.id === hit.id || x.adult) return;
+        const p = pool.get(x.id) || { raw: x, tags: new Set() };
+        p.tags.add(tag);
+        pool.set(x.id, p);
+      };
+      ((src.recommendations && src.recommendations.results) || []).forEach(x => add(x, 'rec'));
+      ((src.similar && src.similar.results) || []).forEach(x => add(x, 'sim'));
+      const minVotes = kind === 'movie' ? 150 : 50;
+      if (srcKw.size && srcGenres.size) {
+        // Aynı türlerde olup en az bir konu anahtar kelimesini paylaşan, bilinen yapımlar
+        const g = [...srcGenres].filter(id => id !== 18 || srcGenres.size === 1).join(',');
+        const d = await tmdbGet('/discover/' + kind, {
+          with_genres: g, with_keywords: [...srcKw.keys()].slice(0, 25).join('|'),
+          sort_by: 'vote_count.desc', 'vote_count.gte': minVotes, include_adult: 'false', language: 'en-US'
         });
-        const r = await tmdbGet('/' + hit.kind + '/' + hit.id + '/recommendations', { language: 'en-US', page: 1 });
-        recs = ((r && r.results) || []).map(map);
-        if (recs.length < 6) {
-          const s = await tmdbGet('/' + hit.kind + '/' + hit.id + '/similar', { language: 'en-US', page: 1 });
-          ((s && s.results) || []).map(map).forEach(x => { if (!recs.some(y => y.tmdbId === x.tmdbId)) recs.push(x); });
-        }
-        recs = recs.filter(x => (x.kind === 'movie' || x.kind === 'tv') && x.title);
+        ((d && d.results) || []).forEach(x => add(x, 'kw'));
       }
+      const jaccard = ids => {
+        const set = new Set(ids || []);
+        if (!set.size || !srcGenres.size) return 0;
+        let inter = 0; set.forEach(id => { if (srcGenres.has(id)) inter++; });
+        return inter / (set.size + srcGenres.size - inter);
+      };
+      let cands = [...pool.values()].filter(p => (p.raw.vote_count || 0) >= minVotes && (p.raw.vote_average || 0) >= 6)
+        .map(p => {
+          const jac = jaccard(p.raw.genre_ids);
+          const pre = 4 * jac + (p.tags.has('rec') ? 1.5 : 0) + (p.tags.has('sim') ? 0.5 : 0) + (p.tags.has('kw') ? 1.5 : 0) + 0.3 * ((p.raw.vote_average || 6) - 6);
+          return { p: p, jac: jac, pre: pre };
+        })
+        .filter(c => c.jac > 0)
+        .sort((a, b) => b.pre - a.pre)
+        .slice(0, 16);
+      // En iyi adayların anahtar kelimelerini al, ortaklarını say
+      const queue = cands.slice();
+      const worker = async () => {
+        while (queue.length) {
+          const c = queue.shift();
+          try {
+            const k = await tmdbGet('/' + kind + '/' + c.p.raw.id + '/keywords');
+            c.shared = kwOf(k).filter(x => srcKw.has(x.id)).map(x => x.name);
+          } catch (e) { c.shared = []; }
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      const recs = cands
+        .map(c => Object.assign(c, { score: c.pre + 2.5 * (c.shared || []).length }))
+        .filter(c => (c.shared || []).length >= 1 || (c.jac >= 0.66 && c.p.tags.has('rec')))
+        .sort((a, b) => b.score - a.score)
+        .map(c => {
+          const x = c.p.raw;
+          return {
+            kind: kind, tmdbId: x.id,
+            title: x.title || x.name || '', orig: x.original_title || x.original_name || '', lang: x.original_language || '',
+            year: yearOf(x.release_date || x.first_air_date), vote: Number(x.vote_average) || 0,
+            poster: x.poster_path ? 'https://image.tmdb.org/t/p/w185' + x.poster_path : '',
+            why: (c.shared || []).slice(0, 2)
+          };
+        })
+        .filter(x => x.title);
       tmdbRecCache.set(imdbId, recs);
       return recs;
     }
@@ -2161,7 +2328,7 @@
         const recs = await fetchTmdbRecs(item.imdbId);
         if (selectedMovieId !== forId) return;
         const fresh = recs.filter(x => !isInMyList(x)).slice(0, 10);
-        status.textContent = fresh.length ? 'İzleyeceklerim’e eklemek için + Ekle’ye dokun.' : 'Önerilecek yeni yapım bulunamadı.';
+        status.textContent = fresh.length ? 'Konusu ve türü benzeyenler. Eklemek için + Ekle’ye dokun.' : 'Konusu yeterince benzeyen yeni bir yapım bulunamadı.';
         fresh.forEach(rec => {
           const shown = (rec.lang === 'tr' && rec.orig) ? rec.orig : rec.title;
           const card = document.createElement('div');
@@ -2196,13 +2363,17 @@
           const meta = document.createElement('p');
           meta.className = 'text-[10px] text-slate-400';
           meta.textContent = (rec.kind === 'tv' ? 'Dizi' : 'Film') + (rec.year ? ' • ' + rec.year : '') + (rec.vote ? ' • ★ ' + rec.vote.toFixed(1) : '');
+          const why = document.createElement('p');
+          why.className = 'text-[10px] text-slate-500 truncate';
+          why.textContent = rec.why && rec.why.length ? 'Ortak: ' + rec.why.join(', ') : 'Benzer tür';
+          why.title = why.textContent;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'w-full py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-[11px] font-bold border border-indigo-500/30 transition';
           btn.textContent = '+ Ekle';
           btn.setAttribute('aria-label', shown + ' yapımını İzleyeceklerim’e ekle');
           btn.onclick = () => addFromTmdb(rec, btn);
-          card.append(link, t, meta, btn);
+          card.append(link, t, meta, why, btn);
           list.appendChild(card);
         });
       } catch (e) {
@@ -2226,9 +2397,9 @@
         }
         let duration = '';
         if (isTv) {
-          const s = tr && tr.number_of_seasons;
-          const ep = tr && Array.isArray(tr.episode_run_time) ? tr.episode_run_time[0] : 0;
-          duration = [s ? s + ' sezon' : '', ep ? ep + ' dk' : ''].filter(Boolean).join(' · ');
+          const s = tmdbAiredSeasons(tr);
+          const ep = tmdbEpisodeMinutes(tr);
+          duration = seriesDurationText(s, tmdbAiredEpisodes(tr), ep);
         } else if (tr && tr.runtime) {
           duration = tr.runtime + ' dk';
         }
@@ -2268,6 +2439,184 @@
       }
     }
 
+    // --- EKLERKEN ARAYIP SEÇME: yazarken eşleşen yapımlar listelenir, seçilen yapımın bilgileri forma dolar ---
+    let addSuggestTimer = null, addSuggestSeq = 0, addPick = null;
+    const OMDB_GENRE_TR = { 'Drama': 'Dram', 'Thriller': 'Gerilim', 'Sci-Fi': 'Bilim Kurgu', 'Mystery': 'Gizem', 'Crime': 'Suç',
+      'Horror': 'Korku', 'Action': 'Aksiyon', 'Comedy': 'Komedi', 'Romance': 'Romantik', 'Adventure': 'Macera', 'Fantasy': 'Fantastik',
+      'Biography': 'Biyografi', 'Family': 'Aile', 'Documentary': 'Belgesel', 'Music': 'Müzikal', 'Musical': 'Müzikal', 'War': 'Savaş',
+      'Sport': 'Spor', 'History': 'Tarih', 'Western': 'Western', 'Animation': 'Animasyon' };
+
+    function resetAddSuggest(adding) {
+      addPick = null;
+      clearTimeout(addSuggestTimer);
+      addSuggestSeq++;
+      hideAddSuggest();
+      document.getElementById('add-picked').classList.add('hidden');
+      const hint = document.getElementById('add-suggest-hint');
+      if (!adding) { hint.textContent = ''; return; }
+      hint.textContent = (getTmdbKey() || getOmdbKey())
+        ? 'Yazmaya başla, listeden doğru yapımı seç: bilgiler otomatik dolar.'
+        : 'Otomatik bilgi için Ayarlar > Yapım Bilgileri’ne TMDB ya da OMDb anahtarı gir.';
+    }
+    function hideAddSuggest() {
+      const box = document.getElementById('add-suggest');
+      if (box) box.classList.add('hidden');
+    }
+    function clearAddPick(clearLink) {
+      if (clearLink && addPick) {
+        const link = document.getElementById('new-imdbid');
+        if (link.value.indexOf(addPick.imdbId || '#') !== -1) link.value = '';
+      }
+      addPick = null;
+      document.getElementById('add-picked').classList.add('hidden');
+    }
+    function onAddTitleInput() {
+      if (editingMovieId) return;
+      const q = document.getElementById('new-title').value.trim();
+      if (addPick && q !== addPick.title) clearAddPick(true);
+      clearTimeout(addSuggestTimer);
+      if (q.length < 2 || (!getTmdbKey() && !getOmdbKey())) { addSuggestSeq++; hideAddSuggest(); return; }
+      addSuggestTimer = setTimeout(() => runAddSuggest(q), 350);
+    }
+    async function runAddSuggest(q) {
+      const seq = ++addSuggestSeq;
+      const box = document.getElementById('add-suggest');
+      box.innerHTML = '';
+      box.classList.remove('hidden');
+      const note = document.createElement('p');
+      note.className = 'p-2.5 text-[11px] text-slate-400';
+      note.textContent = 'Aranıyor...';
+      box.appendChild(note);
+      let items = [];
+      try {
+        if (getTmdbKey()) {
+          const r = await tmdbGet('/search/multi', { query: q, language: 'tr-TR', include_adult: 'false', page: 1 });
+          items = ((r && r.results) || []).filter(x => x.media_type === 'movie' || x.media_type === 'tv').slice(0, 8).map(x => ({
+            src: 'tmdb', kind: x.media_type, id: x.id, title: x.title || x.name || '', orig: x.original_title || x.original_name || '',
+            lang: x.original_language || '', year: yearOf(x.release_date || x.first_air_date), vote: Number(x.vote_average) || 0,
+            poster: x.poster_path ? 'https://image.tmdb.org/t/p/w92' + x.poster_path : ''
+          }));
+        } else {
+          const r = await omdbCall('s=' + encodeURIComponent(q));
+          items = ((r && r.Search) || []).filter(x => x.Type === 'movie' || x.Type === 'series').slice(0, 8).map(x => ({
+            src: 'omdb', kind: x.Type === 'series' ? 'tv' : 'movie', imdbId: x.imdbID, title: x.Title, orig: x.Title, lang: '',
+            year: yearOf(x.Year), vote: 0, poster: (x.Poster && x.Poster !== 'N/A') ? x.Poster : ''
+          }));
+        }
+      } catch (e) {
+        if (seq === addSuggestSeq) note.textContent = 'Arama yapılamadı: ' + e.message;
+        return;
+      }
+      if (seq !== addSuggestSeq) return;
+      box.innerHTML = '';
+      if (!items.length) {
+        note.textContent = 'Eşleşen yapım bulunamadı. Adı farklı yazmayı (örneğin İngilizce adını) dene ya da bilgileri elle gir.';
+        box.appendChild(note);
+        return;
+      }
+      items.forEach(it => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full flex items-center gap-2.5 p-2 text-left hover:bg-slate-800 transition';
+        const pic = document.createElement(it.poster ? 'img' : 'div');
+        pic.className = 'w-8 h-12 rounded-md bg-slate-950 object-cover shrink-0 flex items-center justify-center text-sm';
+        if (it.poster) { pic.src = it.poster; pic.alt = ''; pic.loading = 'lazy'; } else { pic.textContent = it.kind === 'tv' ? '📺' : '🎬'; }
+        const txt = document.createElement('div');
+        txt.className = 'min-w-0 flex-1';
+        const t = document.createElement('p');
+        t.className = 'text-xs font-bold text-white truncate';
+        t.textContent = it.title + (it.year ? ' (' + it.year + ')' : '');
+        const sub = document.createElement('p');
+        sub.className = 'text-[10px] text-slate-400 truncate';
+        const inList = isInMyList(it);
+        sub.textContent = [it.kind === 'tv' ? 'Dizi' : 'Film', (it.orig && it.orig !== it.title) ? it.orig : '', it.vote ? '★ ' + it.vote.toFixed(1) : '', inList ? '✓ Listende' : '']
+          .filter(Boolean).join(' • ');
+        txt.append(t, sub);
+        row.append(pic, txt);
+        row.addEventListener('pointerdown', ev => { ev.preventDefault(); pickAddSuggestion(it); });
+        row.addEventListener('click', () => pickAddSuggestion(it));
+        box.appendChild(row);
+      });
+    }
+    async function pickAddSuggestion(it) {
+      if (addPick && addPick.key === it.src + it.kind + (it.id || it.imdbId)) return;
+      addSuggestSeq++;
+      hideAddSuggest();
+      const picked = document.getElementById('add-picked');
+      const pText = document.getElementById('add-picked-text');
+      const pSub = document.getElementById('add-picked-sub');
+      const pImg = document.getElementById('add-picked-poster');
+      picked.classList.remove('hidden');
+      pImg.src = it.poster || '';
+      pText.textContent = '⏳ ' + it.title + (it.year ? ' (' + it.year + ')' : '');
+      pSub.textContent = 'Bilgiler alınıyor...';
+      const key = it.src + it.kind + (it.id || it.imdbId);
+      addPick = { key: key, title: '', imdbId: '', poster: '' };
+      try {
+        const d = { title: it.title, type: it.kind === 'tv' ? 'Dizi' : 'Film', year: it.year || '', duration: '', imdb: '', tags: [], desc: '', imdbId: it.imdbId || '', poster: '' };
+        if (it.src === 'tmdb') {
+          const path = '/' + it.kind + '/' + Number(it.id);
+          const [tr, en, ext] = await Promise.all([tmdbGet(path, { language: 'tr-TR' }), tmdbGet(path, { language: 'en-US' }), tmdbGet(path + '/external_ids')]);
+          const isTv = it.kind === 'tv';
+          if (((tr && tr.genres) || []).some(g => g && g.id === 99)) d.type = 'Belgesel';
+          // Listendeki adlandırmayla uyumlu: Türk yapımları orijinal, diğerleri İngilizce adıyla
+          d.title = (it.lang === 'tr' && it.orig) ? it.orig : ((en && (en.title || en.name)) || it.title);
+          if (isTv) {
+            const s = tmdbAiredSeasons(tr);
+            const ep = tmdbEpisodeMinutes(tr);
+            d.duration = seriesDurationText(s, tmdbAiredEpisodes(tr), ep);
+          } else if (tr && tr.runtime) {
+            d.duration = tr.runtime + ' dk';
+          }
+          d.tags = tmdbGenreTags(tr && tr.genres);
+          d.desc = (tr && tr.overview) || (en && en.overview) || '';
+          if (ext && /^tt\d+$/.test(ext.imdb_id || '')) d.imdbId = ext.imdb_id;
+          const pp = (tr && tr.poster_path) || (en && en.poster_path);
+          d.poster = pp ? 'https://image.tmdb.org/t/p/w342' + pp : '';
+        }
+        // IMDb puanı (ve TMDB'de eksikse süre/afiş) OMDb'den, IMDb numarasıyla birebir
+        if (d.imdbId && getOmdbKey()) {
+          const om = await omdbById(d.imdbId).catch(() => null);
+          if (om) {
+            const r = parseFloat(om.imdbRating);
+            if (r > 0) d.imdb = r;
+            if (!d.year) d.year = yearOf(om.Year) || '';
+            const mins = parseInt(om.Runtime, 10);
+            if (!d.duration && mins > 0) d.duration = (d.type === 'Dizi' && om.totalSeasons ? om.totalSeasons + ' sezon · ' : '') + mins + ' dk';
+            if (!d.poster && om.Poster && om.Poster !== 'N/A') d.poster = om.Poster;
+            if (!d.tags.length && om.Genre) {
+              d.tags = String(om.Genre).split(',').map(g => OMDB_GENRE_TR[g.trim()] || g.trim()).filter(Boolean);
+              if (d.tags.includes('Belgesel')) d.type = 'Belgesel';
+            }
+            if (!d.desc && om.Plot && om.Plot !== 'N/A') d.desc = om.Plot;
+            if (it.src === 'omdb') d.title = om.Title || d.title;
+          }
+        }
+        if (addPick.key !== key) return; // bu arada başka bir seçim yapıldı
+        if (d.type === 'Belgesel' && !d.tags.includes('Belgesel')) d.tags.push('Belgesel');
+        document.getElementById('new-title').value = d.title;
+        document.getElementById('new-type').value = d.type;
+        document.getElementById('new-year').value = d.year || '';
+        document.getElementById('new-duration').value = d.duration || '';
+        document.getElementById('new-imdb').value = d.imdb || '';
+        document.getElementById('new-imdbid').value = d.imdbId ? 'https://www.imdb.com/title/' + d.imdbId + '/' : '';
+        document.getElementById('new-genre').value = d.tags.join(', ');
+        document.getElementById('new-desc').value = d.desc;
+        addPick = { key: key, title: d.title, imdbId: d.imdbId, poster: d.poster };
+        pImg.src = d.poster || it.poster || '';
+        pText.textContent = '✓ ' + d.title + (d.year ? ' (' + d.year + ')' : '') + ' seçildi';
+        const dup = (d.imdbId && movies.find(m => m.imdbId === d.imdbId)) || (isInMyList({ title: d.title, orig: it.orig, year: d.year }) ? { title: d.title } : null);
+        pSub.textContent = dup
+          ? '⚠️ Bu yapım zaten listende.'
+          : 'Bilgiler dolduruldu. Kontrol edip "Listeye Ekle"ye bas.' + (d.imdbId ? '' : ' (IMDb numarası bulunamadı)');
+      } catch (e) {
+        if (addPick && addPick.key === key) {
+          pText.textContent = it.title;
+          pSub.textContent = 'Bilgiler alınamadı: ' + e.message;
+        }
+      }
+    }
+
     // Yeni eklenen ya da adı değişen yapımın bilgilerini otomatik doldurur
     async function autoFillMeta(item, keep, trustId) {
       try {
@@ -2304,7 +2653,7 @@
       if (reportEl) { reportEl.classList.add('hidden'); reportEl.innerHTML = ''; }
       const WEEK = 7 * 24 * 3600 * 1000, now = Date.now();
       const eligible = movies.filter(m => hasKey || m.type === 'Dizi');
-      let queue = eligible.filter(m => !(m.metaAt && now - m.metaAt < WEEK && (m.metaFull || !hasKey)));
+      let queue = eligible.filter(m => !(m.metaAt && now - m.metaAt < WEEK && (m.metaFull || !hasKey) && (m.type !== 'Dizi' || (m.metaV || 0) >= META_VERSION)));
       if (!queue.length) {
         if (!confirm('Bütün yapımlar son 7 gün içinde kontrol edildi.\n\nYine de hepsi yeniden kontrol edilsin mi? (Yaklaşık ' + eligible.length + ' sorgu harcar.)')) {
           metaRunning = false;
@@ -2411,6 +2760,10 @@
         return;
       }
       const idInput = idMatch ? idMatch[0] : '';
+      if (!editingMovieId && idInput) {
+        const same = movies.find(m => m.imdbId === idInput);
+        if (same && !confirm('"' + same.title + '" zaten listende (aynı IMDb kaydı). Yine de eklensin mi?')) return;
+      }
       // Kullanıcının elle yazdığı alanlar otomatik bilgiyle ezilmez
       const typed = {
         year: !!document.getElementById('new-year').value.trim(),
@@ -2418,7 +2771,7 @@
         imdb: !!document.getElementById('new-imdb').value.trim()
       };
 
-      const tags = genre.split(',').map(s => s.trim()).filter(Boolean);
+      const tags = splitGenreToTags(genre);
       if (type === 'Belgesel' && !tags.includes('Belgesel')) tags.push('Belgesel');
 
       const dupKey = movieKey({ type, title });
@@ -2446,7 +2799,7 @@
           if (normTag(item.genre) === normTag(genre)) {
             newTags = [...oldTags];
           } else {
-            const oldGenreSet = new Set(String(item.genre || '').split(',').map(normTag).filter(Boolean));
+            const oldGenreSet = new Set(String(item.genre || '').split(/[,/|]+/).map(normTag).concat(splitGenreToTags(item.genre, true).map(normTag)).filter(Boolean));
             newTags = [];
             [...oldTags.filter(t => !oldGenreSet.has(normTag(t))), ...tags].forEach(t => {
               if (!newTags.some(x => normTag(x) === normTag(t))) newTags.push(t);
@@ -2502,6 +2855,8 @@
       };
 
       if (idInput) newMovie.imdbId = idInput;
+      if (addPick && addPick.poster && addPick.imdbId === idInput) newMovie.poster = addPick.poster;
+      addPick = null;
       removeTombstone(newMovie);
       movies.unshift(newMovie); // Add to top
       saveData();
@@ -2523,17 +2878,42 @@
         : '-';
 
       // Tahmini izleme süresi (dk cinsinden verisi olan izlenenler)
-      let totalMins = 0;
+      let totalMins = 0, unknownSeries = 0;
+      const minsByType = { Film: 0, Dizi: 0, Belgesel: 0 };
+      const addMins = (m, v) => { totalMins += v; const k = minsByType[m.type] !== undefined ? m.type : 'Film'; minsByType[k] += v; };
       const tagCounts = new Map();
       watchedList.forEach(m => {
-        const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
-        if (dm) totalMins += Number(dm[1]);
+        const d = String(m.duration || '');
+        const dm = d.match(/(\d+)\s*dk/i);
+        const isSeriesItem = m.type === 'Dizi' || /sezon|bölüm/i.test(d);
+        if (isSeriesItem) {
+          // Dizide süre bir bölümün süresidir: bölüm sayısıyla çarpılır
+          const em = d.match(/(\d+)\s*bölüm/i);
+          if (dm && em) addMins(m, Number(dm[1]) * Number(em[1]));
+          else unknownSeries++;
+        } else if (dm) {
+          addMins(m, Number(dm[1]));
+        }
         (m.tags || []).forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1));
       });
       const hrs = Math.floor(totalMins / 60);
       const mins = totalMins % 60;
       const timeEl = document.getElementById('stat-watch-time');
       if (timeEl) timeEl.textContent = totalMins > 0 ? (hrs > 0 ? `${hrs} sa ${mins} dk` : `${mins} dk`) : '0 sa';
+      const fmtMins = v => { const h = Math.floor(v / 60), mm = v % 60; return h > 0 ? (mm ? `${h} sa ${mm} dk` : `${h} sa`) : `${mm} dk`; };
+      const breakEl = document.getElementById('stat-watch-breakdown');
+      if (breakEl) {
+        const parts = [['🎬 Filmler', minsByType.Film], ['📺 Diziler', minsByType.Dizi], ['🎥 Belgeseller', minsByType.Belgesel]]
+          .filter(x => x[1] > 0).map(x => `${x[0]}: ${fmtMins(x[1])}`);
+        breakEl.innerHTML = '';
+        parts.forEach(t => { const r = document.createElement('span'); r.className = 'block'; r.textContent = t; breakEl.appendChild(r); });
+        breakEl.classList.toggle('hidden', parts.length < 2);
+      }
+      const timeNote = document.getElementById('stat-watch-time-note');
+      if (timeNote) {
+        timeNote.textContent = unknownSeries ? `${unknownSeries} dizinin bölüm sayısı bilinmiyor, eklenmedi. Ayarlar'dan bilgileri güncelle.` : '';
+        timeNote.classList.toggle('hidden', !unknownSeries);
+      }
       const dropEl = document.getElementById('stat-dropped');
       if (dropEl) dropEl.textContent = dropped;
 
