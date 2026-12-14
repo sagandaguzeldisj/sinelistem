@@ -111,7 +111,7 @@
               if (typeof u.genre === 'string') m.genre = u.genre;
               if (Array.isArray(u.tags)) m.tags = u.tags;
               if (typeof u.desc === 'string') m.desc = u.desc;
-              if (u.poster) m.poster = u.poster;
+              if (typeof u.poster === 'string') m.poster = u.poster;
               if (typeof u.imdbId === 'string' && u.imdbId) m.imdbId = u.imdbId;
               if (u.plotEn) m.plotEn = u.plotEn;
               if (u.metaAt) m.metaAt = u.metaAt;
@@ -136,7 +136,7 @@
       normalizeCustomIds();
       initSigs();
       saveData();
-      repairMetaYears().then(n => { if (n) { saveData(); renderApp(); showToast('🛠️ ' + n + ' yapımın yanlış yazılan yılı düzeltildi'); } }).catch(() => {});
+      repairMetaYears().then(n => { if (n) { saveData(); renderApp(); showToast('🛠️ ' + n + ' yapımın yanlış bilgisi düzeltildi'); } }).catch(() => {});
     }
 
     // Toplu güncellemenin OMDb'den yanlış yazdığı yılları onarır (bir kez).
@@ -144,15 +144,28 @@
     // ikinci kaynak başlangıçtaki yılı doğruluyorsa ona döner.
     async function repairMetaYears() {
       const FLAG = 'sinelistem_year_fix_v1';
-      try { if (localStorage.getItem(FLAG)) return 0; } catch (e) { return 0; }
       const src = new Map();
       INITIAL_MOVIES.forEach(d => src.set(d.id, d));
       PAST_MOVIES.forEach(d => src.set(d.id, d));
+      let fixed = 0;
+      // IMDb numarası elle düzeltilmiş ama afişi hâlâ eski (yanlış) yapımınki olanlar
+      try {
+        if (!localStorage.getItem('sinelistem_poster_fix_v1')) {
+          let p = 0;
+          movies.forEach(m => {
+            const d = src.get(m.id);
+            if (d && d.imdbId && m.imdbId && m.imdbId !== d.imdbId && d.poster && m.poster === d.poster) { m.poster = ''; p++; }
+          });
+          localStorage.setItem('sinelistem_poster_fix_v1', String(p));
+          fixed += p;
+        }
+      } catch (e) {}
+      try { if (localStorage.getItem(FLAG)) return fixed; } catch (e) { return fixed; }
       const suspects = movies.filter(m => {
         const d = src.get(m.id);
         return d && d.year && m.year && m.imdbId && m.imdbId === d.imdbId && Math.abs(Number(m.year) - Number(d.year)) > 1;
       });
-      let fixed = 0, unsure = 0;
+      let unsure = 0;
       for (const m of suspects) {
         const d = src.get(m.id);
         const vy = await verifiedYear(m.imdbId, m.type === 'Dizi');
@@ -1232,15 +1245,7 @@
       galleryPosterInFlight.add(item.id);
       try {
         // Yalnızca IMDb numarasıyla birebir eşleşen kaynaktan; isimle tahmin yapılmaz.
-        let posterUrl = '';
-        if (item.imdbId && item.type === 'Dizi') {
-          const show = await tvmazeByImdb(item.imdbId, item.tvmazeId);
-          if (show && show.image) posterUrl = show.image.medium || show.image.original || '';
-        }
-        if (!posterUrl && item.imdbId && getOmdbKey()) {
-          const om = await omdbById(item.imdbId);
-          if (om && om.Poster && om.Poster !== 'N/A') posterUrl = om.Poster;
-        }
+        const posterUrl = await findPosterByImdb(item);
         if (posterUrl) {
           const prev = getPosterCache()[String(item.id)] || {};
           setPosterCache(item.id, Object.assign({}, prev, { poster: posterUrl }));
@@ -1407,6 +1412,7 @@
       let cast = [];
       try {
         // Her şey IMDb numarasıyla birebir eşleştirilir; isimle tahmin yapılmaz.
+        if (item.imdbId && !posterUrl && item.type !== 'Dizi') posterUrl = await findPosterByImdb(item);
         if (item.imdbId) {
           if (item.type === 'Dizi') {
             const show = await tvmazeByImdb(item.imdbId, item.tvmazeId);
@@ -1871,6 +1877,29 @@
       return x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1);
     }
 
+    // TMDB'den IMDb numarasıyla afiş (anahtar varsa)
+    async function tmdbPosterByImdb(imdbId) {
+      if (!getTmdbKey() || !/^tt\d+$/.test(imdbId || '')) return '';
+      try {
+        const f = await tmdbGet('/find/' + imdbId, { external_source: 'imdb_id' });
+        const hit = f && ((f.movie_results || [])[0] || (f.tv_results || [])[0]);
+        return hit && hit.poster_path ? 'https://image.tmdb.org/t/p/w342' + hit.poster_path : '';
+      } catch (e) { return ''; }
+    }
+    // Afişi olmayan bir yapım için: dizi → TVmaze, sonra OMDb, sonra TMDB (hepsi IMDb numarasıyla birebir)
+    async function findPosterByImdb(item) {
+      if (!item || !item.imdbId) return '';
+      if (item.type === 'Dizi') {
+        const show = await tvmazeByImdb(item.imdbId, item.tvmazeId).catch(() => null);
+        if (show && show.image) return show.image.medium || show.image.original || '';
+      }
+      if (getOmdbKey()) {
+        const om = await omdbById(item.imdbId).catch(() => null);
+        if (om && om.Poster && om.Poster !== 'N/A') return om.Poster;
+      }
+      return tmdbPosterByImdb(item.imdbId);
+    }
+
     // Yapımın ilk yayın yılı, OMDb dışında bir kaynaktan (TMDB, yoksa Wikidata)
     async function verifiedYear(imdbId, isSeries) {
       if (!/^tt\d+$/.test(imdbId || '')) return null;
@@ -2002,8 +2031,9 @@
         }
         if (dur && dur !== item.duration) upd.duration = dur;
       }
-      const newPoster = (om && om.Poster && om.Poster !== 'N/A') ? om.Poster
+      let newPoster = (om && om.Poster && om.Poster !== 'N/A') ? om.Poster
         : ((tv && tv.image) ? (tv.image.medium || tv.image.original || '') : '');
+      if (!newPoster && imdbId && (!item.poster || upd.imdbId)) newPoster = await tmdbPosterByImdb(imdbId);
       if (newPoster && newPoster !== item.poster && (!item.poster || upd.imdbId)) upd.poster = newPoster;
 
       if (tv && tv.id) item.tvmazeId = tv.id;
@@ -2436,7 +2466,7 @@
             if (titleChanged) removeTombstone(item);
             delete item.imdbId;
             delete item.tvmazeId;
-            delete item.poster;
+            item.poster = ''; // eski afiş başka yapıma ait: boş bırak, kodun içindeki eski afiş geri gelmesin
             if (idInput) item.imdbId = idInput;
             try {
               const c = getPosterCache();
@@ -3430,7 +3460,7 @@
         if (u.watchedAt) m.watchedAt = u.watchedAt;
         if (typeof u.title === 'string' && u.title) m.title = u.title;
         if (typeof u.desc === 'string') m.desc = u.desc;
-        if (u.poster) m.poster = u.poster;
+        if (typeof u.poster === 'string') m.poster = u.poster;
         if (u.year) m.year = u.year;
         if (u.imdbId) m.imdbId = u.imdbId;
         if ('imdb' in u) m.imdb = u.imdb;
