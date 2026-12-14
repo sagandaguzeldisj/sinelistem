@@ -23,6 +23,10 @@
 3. "Bütün Yapımların Bilgilerini Güncelle". Son 7 günde kontrol edilenler atlanır.
 Yanlış eşleşen bir yapımın IMDb linkini Düzenle > IMDb linki kutusuna yapıştırarak düzeltebilirsin.
 
+## Benzer yapım önerileri (TMDB)
+themoviedb.org → Settings → API → "API Key" (32 karakter) değerini Ayarlar > Yapım Bilgileri > TMDB kutusuna yapıştır, Kaydet.
+Bir yapımın detayını açınca en altta "Listende Olmayan Benzer Yapımlar" çıkar; "+ Ekle" ile İzleyeceklerim'e eklenir.
+
 ## Eşitlemeyi güvenli kurma (ilk kurulum)
 1. Supabase > SQL Editor: `supabase-kurulum.sql` dosyasının tamamını çalıştır.
 2. Ana cihazda Ayarlar: proje adresi ve publishable anahtarı gir, "Yeni kod üret", kodu kopyala, "Kaydet ve Eşitle".

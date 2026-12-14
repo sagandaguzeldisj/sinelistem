@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://www.wikidata.org https://www.omdbapi.com; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://www.wikidata.org https://www.omdbapi.com https://api.themoviedb.org; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SineListem">
@@ -516,6 +516,12 @@
           <div id="modal-similar-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
 
+        <div id="modal-tmdb-wrap" class="hidden pt-2 border-t border-slate-800 space-y-2">
+          <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">🍿 Listende Olmayan Benzer Yapımlar</label>
+          <p id="modal-tmdb-status" class="text-[11px] text-slate-500"></p>
+          <div id="modal-tmdb-list" class="flex gap-3 overflow-x-auto pb-1"></div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -743,6 +749,11 @@
           <button type="button" onclick="saveOmdbKey()" class="px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet</button>
         </div>
         <p class="text-[10px] text-slate-500 leading-snug">Ücretsiz anahtar: <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener noreferrer" class="text-indigo-300 underline">omdbapi.com/apikey.aspx</a> (FREE seç, e-postana gelen onay bağlantısına tıkla). Günde 1000 sorgu hakkı var; tüm listeyi bir kez güncellemeye yeter.</p>
+        <div class="flex gap-2 pt-1">
+          <input id="tmdb-key" type="password" autocapitalize="off" autocorrect="off" placeholder="TMDB API anahtarı (benzer öneriler için)" class="flex-1 min-w-0 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <button type="button" onclick="saveTmdbKey()" class="px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet</button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-snug">TMDB anahtarı: themoviedb.org → Settings → API → "API Key" (32 karakter). Detay penceresinde listende olmayan benzer yapımları gösterir; tek dokunuşla eklersin.</p>
         <button id="meta-run-btn" type="button" onclick="runMetaRefresh()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30 transition">🔄 Bütün Yapımların Bilgilerini Güncelle</button>
         <p id="meta-status" class="text-[11px] text-slate-400 leading-snug"></p>
         <div id="meta-report" class="hidden max-h-72 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2.5 space-y-1 text-[11px]"></div>
