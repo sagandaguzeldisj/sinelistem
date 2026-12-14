@@ -1276,6 +1276,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         // stored yoksa bile mezarlıktaki silinmişleri temizle
         movies = movies.filter(m => !isTombBlocked(m, tombs.get(movieKey(m))));
       }
+      normalizeCustomIds();
       initSigs();
       saveData();
     }
@@ -1427,22 +1428,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       }
     }
 
-    // --- RENDERING ---
-    function renderApp(isLoadMore) {
-      renderSpotlight();
-      const listContainer = document.getElementById('movie-list');
-      const emptyState = document.getElementById('empty-state');
-      const statusText = document.getElementById('list-status-text');
-
-      // 1. Filter
-      let filtered = movies.filter(m => {
-        // Tab filter: 'favorites' shows all favorited movies regardless of watch status!
-        if (currentStatusTab === 'favorites') {
-          if (!m.favorite || m.status === 'past') return false;
-        } else {
-          if (m.status !== currentStatusTab) return false;
-        }
-
+    // Liste ve "Ne İzlesem?" zarı aynı filtreleri kullansın diye tek yerde
+    function matchesTab(m, tab) {
+      if (tab === 'favorites') return !!m.favorite && m.status !== 'past';
+      return m.status === tab;
+    }
+    function matchesListFilters(m) {
         // Format filter
         if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
 
@@ -1480,7 +1471,17 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (quickFilters.pinned && !m.pinned) return false;
 
         return true;
-      });
+    }
+
+    // --- RENDERING ---
+    function renderApp(isLoadMore) {
+      renderSpotlight();
+      const listContainer = document.getElementById('movie-list');
+      const emptyState = document.getElementById('empty-state');
+      const statusText = document.getElementById('list-status-text');
+
+      // 1. Filter
+      let filtered = movies.filter(m => matchesTab(m, currentStatusTab) && matchesListFilters(m));
 
       // 2. Sort (Pinned first on to_watch, then selected sort)
       filtered.sort((a, b) => {
@@ -2068,32 +2069,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     // --- DETAIL MODAL ---
     function pickRandomMovie(fromReroll) {
       const targetTab = (currentStatusTab === 'watched' || currentStatusTab === 'past') ? 'to_watch' : currentStatusTab;
-      let pool = movies.filter(m => {
-        if (targetTab === 'favorites') {
-          if (!m.favorite || m.status === 'past') return false;
-        } else {
-          if (m.status !== targetTab) return false;
-        }
-        if (currentFormatFilter !== 'all' && m.type !== currentFormatFilter) return false;
-        if (currentTagFilter !== 'all') {
-          const matchTag = m.tags && m.tags.includes(currentTagFilter);
-          const matchGenre = m.genre && m.genre.toLocaleLowerCase('tr').includes(currentTagFilter.toLocaleLowerCase('tr'));
-          if (!matchTag && !matchGenre) return false;
-        }
-        if (searchQuery) {
-          const q = searchQuery.toLocaleLowerCase('tr').trim();
-          const titleMatch = m.title.toLocaleLowerCase('tr').includes(q);
-          const genreMatch = m.genre && m.genre.toLocaleLowerCase('tr').includes(q);
-          const descMatch = m.desc && m.desc.toLocaleLowerCase('tr').includes(q);
-          if (!titleMatch && !genreMatch && !descMatch) return false;
-        }
-        if (quickFilters.imdb8 && (!m.imdb || Number(m.imdb) < 8)) return false;
-        if (quickFilters.short100) {
-          const dm = String(m.duration || '').match(/(\d+)\s*dk/i);
-          if (!dm || Number(dm[1]) > 100) return false;
-        }
-        return true;
-      });
+      let pool = movies.filter(m => matchesTab(m, targetTab) && matchesListFilters(m));
 
       if (pool.length === 0) {
         pool = movies.filter(m => m.status === 'to_watch');
@@ -3063,13 +3039,29 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         const item = movies.find(m => m.id === editingMovieId);
         if (item) {
           const titleChanged = item.title !== title || item.type !== type;
+          // Etiketler: tür yazısı değişmediyse dokunma. Değiştiyse yalnızca eski tür
+          // yazısından gelen etiketleri yenileriyle değiştir; kategori (Zaman Döngüsü vb.)
+          // ve özel koleksiyon etiketleri korunur.
+          const normTag = x => String(x || '').trim().toLocaleLowerCase('tr');
+          const oldTags = Array.isArray(item.tags) ? item.tags : [];
+          let newTags;
+          if (normTag(item.genre) === normTag(genre)) {
+            newTags = [...oldTags];
+          } else {
+            const oldGenreSet = new Set(String(item.genre || '').split(',').map(normTag).filter(Boolean));
+            newTags = [];
+            [...oldTags.filter(t => !oldGenreSet.has(normTag(t))), ...tags].forEach(t => {
+              if (!newTags.some(x => normTag(x) === normTag(t))) newTags.push(t);
+            });
+          }
+          if (type === 'Belgesel' && !newTags.includes('Belgesel')) newTags.push('Belgesel');
           item.title = title;
           item.type = type;
           item.year = year || item.year || null;
           item.duration = duration;
           item.imdb = imdb;
           item.genre = genre;
-          item.tags = tags;
+          item.tags = newTags;
           item.desc = desc;
           if (titleChanged) {
             removeTombstone(item);
@@ -3088,9 +3080,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         }
       }
 
-      const maxId = movies.reduce((max, m) => m.id > max ? m.id : max, 0);
       const newMovie = {
-        id: maxId + 1,
+        id: nextCustomId(),
         title: title,
         type: type,
         year: year || null,
@@ -3498,6 +3489,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
             } else {
               setTombs([]);
               movies = parsed;
+              normalizeCustomIds();
               seedPastMovies();
               saveData();
               renderApp();
@@ -3522,6 +3514,32 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     const SYNC_CFG_KEY = 'sinelistem_sync_cfg';
     const TOMB_KEY = 'sinelistem_tombs';
     const DEFAULT_IDS = new Set(INITIAL_MOVIES.map(m => m.id));
+    // Senin eklediğin yapımlar 1.000.000'dan başlar; koda yeni film eklense de çakışmaz.
+    const CUSTOM_ID_BASE = 1000000;
+    const PAST_IDS = new Set(PAST_MOVIES.map(p => p.id));
+    function nextCustomId() {
+      return movies.reduce((mx, x) => Math.max(mx, Number(x.id) || 0), CUSTOM_ID_BASE - 1) + 1;
+    }
+    // Eski düzende numara almış kendi yapımlarını güvenli aralığa taşır (433, 100088... gibi)
+    function normalizeCustomIds() {
+      const toFix = movies
+        .filter(m => !DEFAULT_IDS.has(m.id) && !PAST_IDS.has(m.id) && !(Number(m.id) >= CUSTOM_ID_BASE))
+        .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+      if (!toFix.length) return false;
+      let next = nextCustomId();
+      const cache = getPosterCache();
+      let cacheChanged = false;
+      toFix.forEach(m => {
+        const oldId = m.id;
+        m.id = next++;
+        if (cache[String(oldId)]) { cache[String(m.id)] = cache[String(oldId)]; delete cache[String(oldId)]; cacheChanged = true; }
+        if (lastSig.has(oldId)) { lastSig.set(m.id, lastSig.get(oldId)); lastSig.delete(oldId); }
+        if (selectedMovieId === oldId) selectedMovieId = m.id;
+        if (spotlightMovieId === oldId) spotlightMovieId = m.id;
+      });
+      if (cacheChanged) safeSetStorage(POSTER_CACHE_KEY, JSON.stringify(cache), false);
+      return true;
+    }
     const DEFAULT_BY_ID = new Map(INITIAL_MOVIES.map(m => [m.id, m]));
     const DEFAULT_META_FIELDS = ['title', 'type', 'year', 'duration', 'imdb', 'genre', 'tags', 'desc', 'poster'];
     const normBaseTitle = s => String(s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
@@ -3607,6 +3625,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!cfg.url || !cfg.key || !cfg.code) { alert('Üç alanı da doldur.'); return; }
       safeSetStorage(SYNC_CFG_KEY, JSON.stringify(cfg), true);
       lastPushedBody = null;
+      lastRemoteStamp = null;
+      stampSupported = true;
       syncNow(true);
     }
 
@@ -3743,7 +3763,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           if ((u.ts || 0) > (same.ts || 0)) { const keepId = same.id; Object.assign(same, JSON.parse(JSON.stringify(u)), { id: keepId }); changed = true; }
         } else {
           const copy = JSON.parse(JSON.stringify(u));
-          if (movies.some(x => x.id === copy.id)) copy.id = movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
+          if (movies.some(x => x.id === copy.id)) copy.id = nextCustomId();
           movies.unshift(copy);
           changed = true;
         }
@@ -3751,6 +3771,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const beforeDup = movies.length;
       movies = movies.filter(m => !isDuplicatePastOfInitial(m));
       if (movies.length !== beforeDup) { changed = true; remoteNeedsCleanup = true; }
+      if (normalizeCustomIds()) changed = true;
       return changed;
     }
 
@@ -3760,17 +3781,44 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       pushTimer = setTimeout(() => syncNow(), 400);
     }
 
+    // Buluttaki kaydın son değişme zamanı. Değişmediyse tam listeyi indirmeye gerek yok.
+    let lastRemoteStamp = null;
+    let stampSupported = true;
+
+    async function fetchRemoteStamp(cfg, jsonHeaders) {
+      if (!stampSupported) return undefined;
+      const r = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_stamp', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ p_code: cfg.code }) });
+      if (r.status === 404) { stampSupported = false; return undefined; } // SQL güncellenmemiş: eski yönteme dön
+      if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status);
+      const st = await r.json();
+      return (typeof st === 'string' && st) ? st : null;
+    }
+
+    function syncDoneStatus() {
+      const t = new Date();
+      setSyncStatus('Eşitlendi ✓ ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+    }
+
     async function syncNow(manual) {
       const cfg = getSyncCfg();
       if (!cfg) return;
       if (syncing) { syncAgain = true; return; }
       syncing = true;
-      setSyncStatus('Eşitleniyor...');
       const headers = { 'apikey': cfg.key };
       if (cfg.key.indexOf('eyJ') === 0) headers['Authorization'] = 'Bearer ' + cfg.key; // eski (JWT) anahtarlar için; yeni sb_publishable_ anahtarlarında gerekmez
       try {
         stampLegacy();
         const jsonHeaders = Object.assign({ 'Content-Type': 'application/json' }, headers);
+
+        // Hızlı kontrol: bulutta değişiklik yoksa ve bu cihazda gönderilecek bir şey yoksa dur
+        const stamp = await fetchRemoteStamp(cfg, jsonHeaders);
+        if (!manual && stamp && lastRemoteStamp && stamp === lastRemoteStamp &&
+            lastPushedBody !== null && JSON.stringify(buildSyncDoc()) === lastPushedBody) {
+          syncDoneStatus();
+          return;
+        }
+
+        setSyncStatus('Eşitleniyor...');
         const r = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_get', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ p_code: cfg.code }) });
         if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 404 ? ' (supabase-kurulum.sql çalıştırılmamış olabilir)' : ''));
         const remote = await r.json();
@@ -3797,9 +3845,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           });
           if (!p.ok) throw new Error('Kaydedilemedi: ' + p.status);
           lastPushedBody = body;
+          let newStamp = null;
+          try { newStamp = await p.json(); } catch (e) {}
+          lastRemoteStamp = (typeof newStamp === 'string' && newStamp) ? newStamp : null;
+        } else {
+          lastRemoteStamp = stamp || null;
         }
-        const t = new Date();
-        setSyncStatus('Eşitlendi ✓ ' + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }));
+        syncDoneStatus();
         if (manual) showToast('☁️ Eşitlendi');
         else if (changed) showToast('☁️ Diğer cihazdan güncellendi');
       } catch (e) {
@@ -3880,7 +3932,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         if (same) { applyUser(same, u); removeTombstone(same); updated++; return; }
         const copy = JSON.parse(JSON.stringify(u));
         if (movies.some(x => x.id === copy.id)) {
-          copy.id = movies.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
+          copy.id = nextCustomId();
         }
         removeTombstone(copy);
         movies.push(copy);
@@ -3895,6 +3947,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       } else {
         throw new Error('Geçersiz aktarım kodu');
       }
+      normalizeCustomIds();
       return { updated, added };
     }
 
