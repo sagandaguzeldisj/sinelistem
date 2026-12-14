@@ -1,26 +1,33 @@
 # SineListem
 
-## GitHub'a yükleme
-Bu klasördeki **tüm dosyaları** deponun köküne (eski `index.html`'in olduğu yere) yükle ve eskilerin üzerine yaz.
-`fx.js`, `fx.css` ve `splash-empty.png` kullanılmıyor (efektler `index.html`'in içinde); istersen depodan silebilirsin.
+## Dosyalar
+- `index.html` — sayfa
+- `app.js` — uygulama kodu
+- `data.js` — başlangıç listesi ve "daha önce izlediklerim"
+- `fx.js` — efektler
+- `app.css` — görünüm (derlenmiş Tailwind + kendi stiller)
+- `sw.js`, `manifest.json`, `icon-*` — telefona kurulum ve internetsiz çalışma
+- `supabase-kurulum.sql` — bulut eşitleme kurulumu (GitHub'da durması bir şey yapmaz; Supabase'de çalıştırılır)
+
+`tailwind.js` artık kullanılmıyor; depodan silebilirsin.
+
+## v38 güncellemesi (bir kez)
+1. Bu klasördeki dosyaları GitHub'a tek seferde yükle (eskilerin üzerine yaz), `tailwind.js`'i sil.
+2. Supabase > SQL Editor: `supabase-kurulum.sql` dosyasının tamamını yapıştırıp çalıştır. Verin silinmez.
+   Bu adım eski sürümleri saklamayı, kayıt sınırını ve çakışma kontrolünü açar.
+   Çalıştırmazsan uygulama eskisi gibi çalışır, sadece bu üç koruma devreye girmez.
 
 ## Yapım bilgileri (IMDb puanı, süre, sezon, afiş)
-Bilgiler yapımın IMDb numarasıyla birebir eşleşen kaynaklardan gelir: OMDb (IMDb verisi) ve TVmaze (dizi sezon/bölüm).
 1. https://www.omdbapi.com/apikey.aspx adresinden ücretsiz (FREE) anahtar al, e-postadaki onay bağlantısına tıkla.
 2. Uygulama > Ayarlar > Yapım Bilgileri: anahtarı yapıştır, Kaydet.
-3. "Bütün Yapımların Bilgilerini Güncelle"ye bas. Bitince ne değiştiği ve kontrol etmen gerekenler listelenir.
-Anahtarı da hiçbir dosyaya yazma. Yeni eklediğin yapımların bilgileri kendiliğinden dolar.
-
-## v35 güncellemesi sonrası (bir kez)
-Supabase paneli > SQL Editor: `supabase-kurulum.sql` dosyasının tamamını yapıştırıp tekrar çalıştır.
-Verin silinmez. Bu adım eşitlemenin her seferinde tüm listeyi indirmesini önler.
-Çalıştırmazsan da uygulama eskisi gibi çalışmaya devam eder, sadece daha çok veri harcar.
+3. "Bütün Yapımların Bilgilerini Güncelle". Son 7 günde kontrol edilenler atlanır.
+Yanlış eşleşen bir yapımın IMDb linkini Düzenle > IMDb linki kutusuna yapıştırarak düzeltebilirsin.
 
 ## Eşitlemeyi güvenli kurma (ilk kurulum)
-1. Supabase paneli > SQL Editor: `supabase-kurulum.sql` dosyasının tamamını yapıştırıp çalıştır.
-2. Ana cihazında (listenin en güncel olduğu) uygulamayı aç > Ayarlar: proje adresi ve publishable anahtarı gir,
-   **Yeni gizli kod üret**'e bas, kodu kopyala, **Kaydet ve Eşitle**'ye bas.
+1. Supabase > SQL Editor: `supabase-kurulum.sql` dosyasının tamamını çalıştır.
+2. Ana cihazda Ayarlar: proje adresi ve publishable anahtarı gir, "Yeni kod üret", kodu kopyala, "Kaydet ve Eşitle".
 3. Diğer cihazlarda aynı üç bilgiyi gir.
-4. Hepsi eşitlenince SQL dosyasının sonundaki `delete` satırıyla eski kaydı sil.
+4. Eski bir eşitleme kaydın varsa SQL dosyasının sonundaki `delete` satırıyla sil.
 
-Adresi, anahtarı veya kodu hiçbir dosyaya yazma.
+Adresi, anahtarları veya eşitleme kodunu hiçbir dosyaya yazma, kimseyle paylaşma.
+Bir cihazı başkasına verirsen önce Ayarlar > "Anahtarları Sil".
