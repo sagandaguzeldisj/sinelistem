@@ -941,6 +941,12 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         </div>
 
         <div>
+          <label class="text-xs font-bold text-slate-400 block mb-1">IMDb linki veya numarası (isteğe bağlı)</label>
+          <input id="new-imdbid" type="text" autocapitalize="off" autocorrect="off" placeholder="https://www.imdb.com/title/tt0816692/  ya da  tt0816692" class="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          <p class="text-[10px] text-slate-500 mt-1">Girersen bilgiler tam olarak bu IMDb kaydından gelir; yanlış afiş/puan sorununu kesin çözer.</p>
+        </div>
+
+        <div>
           <label class="text-xs font-bold text-slate-400 block mb-1">Türler (Virgülle ayır)</label>
           <input id="new-genre" type="text" placeholder="Bilim Kurgu, Gerilim, Ters Köşe" class="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none">
         </div>
@@ -2802,6 +2808,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       document.getElementById('new-year').value = '';
       document.getElementById('new-duration').value = '';
       document.getElementById('new-imdb').value = '';
+      document.getElementById('new-imdbid').value = '';
       document.getElementById('new-genre').value = '';
       document.getElementById('new-desc').value = '';
       document.getElementById('add-modal').classList.remove('hidden');
@@ -2820,6 +2827,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       document.getElementById('new-year').value = item.year || '';
       document.getElementById('new-duration').value = item.duration || '';
       document.getElementById('new-imdb').value = item.imdb || '';
+      document.getElementById('new-imdbid').value = item.imdbId ? ('https://www.imdb.com/title/' + item.imdbId + '/') : '';
       document.getElementById('new-genre').value = item.genre || '';
       document.getElementById('new-desc').value = item.desc || '';
       closeDetailModalDirect();
@@ -2944,6 +2952,22 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       return x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1);
     }
 
+    // Aynı yapım mı? OMDb bazen yapım yılı yerine ABD'de gösterim yılını verir (Mr. Nobody 2009 → 2013 gibi);
+    // bu yüzden yıl tutmazsa isim ya da süre de kontrol edilir.
+    function durationMinutes(text) {
+      const m = String(text || '').match(/(\d+)\s*dk/i);
+      return m ? Number(m[1]) : 0;
+    }
+    function sameWork(item, om, myYear) {
+      const oy = yearOf(om.Year);
+      if (yearsMatch(myYear, oy)) return true;
+      const gap = (myYear && oy) ? Math.abs(myYear - oy) : 0;
+      if (titleClose(item.title, om.Title) && gap <= 5) return true;
+      const myMin = durationMinutes(item.duration), omMin = parseInt(om.Runtime, 10);
+      if (item.type !== 'Dizi' && myMin && omMin && Math.abs(myMin - omMin) <= 3 && gap <= 8) return true;
+      return false;
+    }
+
     // Tek bir yapımın bilgilerini kaynaklardan tazeler. keep: kullanıcının elle yazdığı, dokunulmayacak alanlar.
     async function refreshItemMeta(item, opts) {
       opts = opts || {};
@@ -2960,13 +2984,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (hasKey) {
         if (imdbId) {
           om = await omdbById(imdbId);
-          if (om && !yearsMatch(myYear, yearOf(om.Year))) {
+          if (om && !opts.trustId && !sameWork(item, om, myYear)) {
             // Kayıttaki IMDb numarası başka bir yapıma ait olabilir: adı ve yılı tutanı ara
             const alt = await omdbFind(clean, omType, myYear);
             if (alt && alt.imdbID !== imdbId && titleClose(item.title, alt.Title) && yearsMatch(myYear, yearOf(alt.Year))) {
               om = alt;
             } else {
-              out.flag = 'IMDb numarası başka bir yapımı gösteriyor: ' + om.Title + ' (' + om.Year + '). Değiştirilmedi.';
+              out.flag = 'IMDb numarası başka bir yapımı gösteriyor: ' + om.Title + ' (' + om.Year + '). Değiştirilmedi; doğrusunu Düzenle > IMDb linki kutusuna yapıştırabilirsin.';
               om = null;
             }
           }
@@ -3032,9 +3056,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     }
 
     // Yeni eklenen ya da adı değişen yapımın bilgilerini otomatik doldurur
-    async function autoFillMeta(item, keep) {
+    async function autoFillMeta(item, keep, trustId) {
       try {
-        const res = await refreshItemMeta(item, { keep: keep || {} });
+        const res = await refreshItemMeta(item, { keep: keep || {}, trustId: !!trustId });
         if (!movies.includes(item)) return;
         if (res.changes.length) {
           saveData();
@@ -3156,6 +3180,14 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const imdb = parseFloat(document.getElementById('new-imdb').value) || null;
       const genre = document.getElementById('new-genre').value.trim() || 'Genel';
       const desc = document.getElementById('new-desc').value.trim() || '';
+      // IMDb linki/numarası: linkin içinden tt1234567 kısmı alınır
+      const idRaw = (document.getElementById('new-imdbid').value || '').trim();
+      const idMatch = idRaw.match(/tt\d{6,10}/);
+      if (idRaw && !idMatch) {
+        alert('IMDb linki tanınmadı. imdb.com/title/tt... ile başlayan bir link ya da tt ile başlayan numarayı yapıştır.');
+        return;
+      }
+      const idInput = idMatch ? idMatch[0] : '';
       // Kullanıcının elle yazdığı alanlar otomatik bilgiyle ezilmez
       const typed = {
         year: !!document.getElementById('new-year').value.trim(),
@@ -3206,11 +3238,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           item.genre = genre;
           item.tags = newTags;
           item.desc = desc;
-          if (titleChanged) {
-            removeTombstone(item);
+          const idChanged = idInput !== (item.imdbId || '');
+          if (titleChanged || idChanged) {
+            if (titleChanged) removeTombstone(item);
             delete item.imdbId;
             delete item.tvmazeId;
             delete item.poster;
+            if (idInput) item.imdbId = idInput;
             try {
               const c = getPosterCache();
               delete c[String(item.id)];
@@ -3220,7 +3254,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           saveData();
           renderApp();
           closeAddModalDirect();
-          if (titleChanged) autoFillMeta(item, keepOnRename);
+          if (titleChanged || idChanged) autoFillMeta(item, keepOnRename, !!idInput);
           showToast('✏️ "' + title + '" güncellendi');
           return;
         }
@@ -3244,12 +3278,13 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         ts: Date.now()
       };
 
+      if (idInput) newMovie.imdbId = idInput;
       removeTombstone(newMovie);
       movies.unshift(newMovie); // Add to top
       saveData();
       renderApp();
       closeAddModalDirect();
-      autoFillMeta(newMovie, typed);
+      autoFillMeta(newMovie, typed, !!idInput);
       showToast('➕ "' + title + '" listeye eklendi');
     }
 
