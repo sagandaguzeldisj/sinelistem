@@ -2034,7 +2034,7 @@
     async function refreshItemMeta(item, opts) {
       opts = opts || {};
       const keep = opts.keep || {};
-      const hasKey = !!getOmdbKey();
+      const hasKey = !!getOmdbKey() && !opts.noOmdb;
       const isSeries = item.type === 'Dizi';
       const omType = item.type === 'Dizi' ? 'series' : (item.type === 'Film' ? 'movie' : '');
       const clean = cleanSearchTitle(item.title);
@@ -2662,20 +2662,35 @@
         }
         queue = eligible.slice();
       }
-      const total = queue.length;
+      let total = queue.length;
       const changed = [], flags = [], notFound = [];
-      let done = 0, fatal = '', errors = 0;
+      let done = 0, fatal = '', errors = 0, omdbDown = false, skippedNoOmdb = 0;
       const worker = async () => {
         while (queue.length && !fatal) {
           const item = queue.shift();
+          const noOmdb = omdbDown;
           try {
-            const res = await refreshItemMeta(item, {});
+            const res = await refreshItemMeta(item, { noOmdb });
             if (res.changes.length) changed.push({ item, changes: res.changes });
             if (res.flag) flags.push({ item, msg: res.flag });
             else if (res.notFound) notFound.push(item);
           } catch (e) {
-            if (e.fatal) fatal = e.message; else errors++;
+            if (e.fatal && !noOmdb) {
+              // OMDb hakkı doldu: filmler bekler, diziler OMDb'siz (TVmaze ile) güncellenmeye devam eder
+              if (!omdbDown) {
+                omdbDown = true;
+                const before = queue.length;
+                queue = queue.filter(m => m.type === 'Dizi');
+                skippedNoOmdb += before - queue.length;
+              }
+              if (item.type === 'Dizi') { queue.unshift(item); continue; }
+              skippedNoOmdb++;
+              total = done + queue.length + skippedNoOmdb;
+              continue;
+            }
+            errors++;
           }
+          total = Math.max(done + 1 + queue.length, total);
           done++;
           if (statusEl) statusEl.textContent = `Güncelleniyor... ${done}/${total}`;
           if (done % 50 === 0) saveData();
@@ -2690,11 +2705,12 @@
         metaRunning = false;
         if (btn) { btn.disabled = false; btn.classList.remove('opacity-50'); }
       }
-      let msg = `Bitti: ${done}/${total} yapım kontrol edildi, ${changed.length} tanesi güncellendi.`;
+      let msg = `Bitti: ${done} yapım kontrol edildi, ${changed.length} tanesi güncellendi.`;
       if (flags.length) msg += ` ${flags.length} tanesi kontrol istiyor.`;
       if (notFound.length) msg += ` ${notFound.length} tanesi bulunamadı.`;
       if (errors) msg += ` ${errors} tanesinde bağlantı hatası oldu (tekrar çalıştırabilirsin).`;
       if (fatal) msg = '⛔ Durdu: ' + fatal + '. ' + msg;
+      if (omdbDown) msg = `⚠️ OMDb'nin bugünkü sorgu hakkı dolu (ya da anahtar geçersiz). Diziler OMDb olmadan güncellendi; ${skippedNoOmdb} film ve IMDb puanları için hak yenilenince butona tekrar bas. ` + msg;
       if (statusEl) statusEl.textContent = msg;
       renderMetaReport(changed, flags, notFound, !!fatal);
     }
