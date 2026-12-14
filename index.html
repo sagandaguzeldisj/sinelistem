@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://sagandaguzeldisj.github.io/sinelistem/icon-512.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org https://www.wikidata.org https://commons.wikimedia.org;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.tvmaze.com https://en.wikipedia.org https://www.wikidata.org https://www.omdbapi.com;">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SineListem">
@@ -1078,6 +1078,19 @@ button, .movie-card { touch-action: manipulation; }  /* dokunuşu bekletmeden al
         </div>
       </div>
 
+      <!-- Yapım bilgileri (IMDb puanı, süre, sezon, afiş) -->
+      <div class="space-y-2 pt-2 border-t border-slate-800">
+        <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">🎬 Yapım Bilgileri (IMDb puanı, süre, sezon, afiş)</label>
+        <div class="flex gap-2">
+          <input id="omdb-key" type="password" autocapitalize="off" autocorrect="off" placeholder="OMDb API anahtarı" class="flex-1 min-w-0 p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-[11px] font-mono outline-none focus:border-amber-500/60">
+          <button type="button" onclick="saveOmdbKey()" class="px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 transition">Kaydet</button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-snug">Ücretsiz anahtar: <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener noreferrer" class="text-indigo-300 underline">omdbapi.com/apikey.aspx</a> (FREE seç, e-postana gelen onay bağlantısına tıkla). Günde 1000 sorgu hakkı var; tüm listeyi bir kez güncellemeye yeter.</p>
+        <button id="meta-run-btn" type="button" onclick="runMetaRefresh()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30 transition">🔄 Bütün Yapımların Bilgilerini Güncelle</button>
+        <p id="meta-status" class="text-[11px] text-slate-400 leading-snug"></p>
+        <div id="meta-report" class="hidden max-h-72 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2.5 space-y-1 text-[11px]"></div>
+      </div>
+
       <!-- Backup & Restore Actions -->
       <div class="space-y-2 pt-2 border-t border-slate-800">
         <label class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Veri Güvenliği</label>
@@ -1192,6 +1205,8 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       renderApp();
       updateBadgeCounts();
       renderSyncSettings();
+      renderOmdbKey();
+      try { localStorage.removeItem('sinelistem_poster_cache_v5'); } catch (e) {}
       syncNow();
       checkBackupReminder();
       initSwipeGestures();
@@ -1260,6 +1275,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
               if (Array.isArray(u.tags)) m.tags = u.tags;
               if (typeof u.desc === 'string') m.desc = u.desc;
               if (u.poster) m.poster = u.poster;
+              if (typeof u.imdbId === 'string' && u.imdbId) m.imdbId = u.imdbId;
             }
           });
 
@@ -2304,12 +2320,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       });
     }
 
-    const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v5';
+    const POSTER_CACHE_KEY = 'sinelistem_poster_cache_v6';
     function getPosterCache() {
       try { return JSON.parse(localStorage.getItem(POSTER_CACHE_KEY) || '{}'); } catch (e) { return {}; }
     }
     function setPosterCache(id, data) {
-      if (!data || (!data.poster && !(data.cast && data.cast.length))) return;
+      if (!data || (!data.poster && !(data.cast && data.cast.length) && !data.castFetched)) return;
       try {
         const c = getPosterCache();
         c[String(id)] = data;
@@ -2333,33 +2349,19 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       if (!item || galleryPosterInFlight.has(item.id)) return;
       galleryPosterInFlight.add(item.id);
       try {
-        const cleanTitle = (item.title || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+        // Yalnızca IMDb numarasıyla birebir eşleşen kaynaktan; isimle tahmin yapılmaz.
         let posterUrl = '';
-        if (item.type === 'Dizi') {
-          let show = null;
-          if (item.imdbId) {
-            const r = await fetch('https://api.tvmaze.com/lookup/shows?imdb=' + encodeURIComponent(item.imdbId));
-            if (r.ok) show = await r.json();
-          }
-          if (!show && cleanTitle) {
-            const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle));
-            if (r.ok) show = await r.json();
-          }
+        if (item.imdbId && item.type === 'Dizi') {
+          const show = await tvmazeByImdb(item.imdbId, item.tvmazeId);
           if (show && show.image) posterUrl = show.image.medium || show.image.original || '';
         }
-        if (!posterUrl && cleanTitle) {
-          const suffix = item.type === 'Dizi' ? ' TV series' : (item.type === 'Belgesel' ? ' documentary' : ' film');
-          const itemYear = item.year || extractYearFromTitle(item.title);
-          const yr = itemYear ? (' ' + itemYear) : '';
-          const queries = yr ? [cleanTitle + yr + suffix, cleanTitle + suffix, cleanTitle] : [cleanTitle + suffix, cleanTitle];
-          for (const q of queries) {
-            const m = await fetchWikiMeta(q, item.type, itemYear);
-            if (m && m.poster) { posterUrl = m.poster; break; }
-          }
+        if (!posterUrl && item.imdbId && getOmdbKey()) {
+          const om = await omdbById(item.imdbId);
+          if (om && om.Poster && om.Poster !== 'N/A') posterUrl = om.Poster;
         }
         if (posterUrl) {
           const prev = getPosterCache()[String(item.id)] || {};
-          setPosterCache(item.id, { poster: posterUrl, cast: prev.cast || [] });
+          setPosterCache(item.id, Object.assign({}, prev, { poster: posterUrl }));
           const fb = document.querySelector(`[data-poster-fallback="${Number(item.id)}"]`);
           if (fb && fb.parentElement) {
             const img = document.createElement('img');
@@ -2457,94 +2459,6 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       return String(title || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
-    function parsePhotoYear(extmeta, fileTitle) {
-      const candidates = [
-        extmeta && extmeta.DateTimeOriginal && extmeta.DateTimeOriginal.value,
-        extmeta && extmeta.DateTime && extmeta.DateTime.value,
-        fileTitle
-      ];
-      for (const c of candidates) {
-        if (!c) continue;
-        const m = String(c).match(/\b(19\d{2}|20\d{2})\b/);
-        if (m) {
-          const y = Number(m[1]);
-          if (y >= 1920 && y <= 2030) return y;
-        }
-      }
-      return null;
-    }
-
-    async function fetchActorEraPhoto(actorName, targetYear, fallbackImg) {
-      if (!actorName || !targetYear) return fallbackImg || '';
-      try {
-        const parts = actorName.toLowerCase().replace(/[^a-z0-9\s\u00C0-\u024F]/gi, ' ').split(/\s+/).filter(w => w.length >= 2);
-        const lastName = parts[parts.length - 1] || '';
-        const q = encodeURIComponent(`"${actorName}" ${targetYear}`);
-        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${q}&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=240&format=json&origin=*`;
-        const r = await fetch(url);
-        if (!r.ok) return fallbackImg || '';
-        const d = await r.json();
-        const pages = d && d.query && d.query.pages ? Object.values(d.query.pages) : [];
-        let bestUrl = '';
-        let bestDiff = Infinity;
-        for (const p of pages) {
-          const t = String(p.title || '');
-          if (!/\.(jpe?g|png|webp)$/i.test(t)) continue;
-          const ii = p.imageinfo && p.imageinfo[0];
-          if (!ii || !ii.thumburl) continue;
-          const tLower = t.toLowerCase();
-          const objName = String((ii.extmetadata && ii.extmetadata.ObjectName && ii.extmetadata.ObjectName.value) || '').toLowerCase();
-          const hasAll = parts.every(w => tLower.includes(w) || objName.includes(w));
-          const hasLast = lastName && (tLower.includes(lastName) || objName.includes(lastName));
-          if (!hasAll && !hasLast) continue;
-          // Başka bir ünlünün fotoğrafı olup olmadığını kontrol et (başlıkta oyuncunun adı yoksa ele)
-          if (!tLower.includes(lastName)) continue;
-          const py = parsePhotoYear(ii.extmetadata, t);
-          if (!py) continue;
-          const diff = Math.abs(py - targetYear);
-          if (diff <= 5 && diff < bestDiff) {
-            bestDiff = diff;
-            bestUrl = ii.thumburl;
-          }
-        }
-        return bestUrl || fallbackImg || '';
-      } catch (e) {
-        return fallbackImg || '';
-      }
-    }
-
-    async function fetchWikiMeta(query, itemType, itemYear) {
-      const u = 'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' +
-        encodeURIComponent(query) + '&gsrlimit=5&prop=pageimages|pageprops|extracts&exintro=1&explaintext=1&exchars=300&piprop=thumbnail&pithumbsize=500&pilicense=any&format=json&origin=*';
-      const r = await fetch(u);
-      if (!r.ok) return { poster: '', qid: '' };
-      const d = await r.json();
-      const pages = d && d.query && d.query.pages;
-      if (!pages) return { poster: '', qid: '' };
-      const list = Object.values(pages);
-      const scorePage = p => {
-        const title = String(p.title || '').toLowerCase();
-        const ext = String(p.extract || '').toLowerCase();
-        if (title.includes('disambiguation') || ext.includes('may refer to:')) return -100;
-        let s = 0;
-        if (itemYear && (title.includes(String(itemYear)) || ext.includes(String(itemYear)))) s += 10;
-        if (itemType === 'Dizi' && (title.includes('tv series') || ext.includes('television series'))) s += 6;
-        else if (itemType === 'Belgesel' && (title.includes('documentary') || ext.includes('documentary'))) s += 6;
-        else if (itemType === 'Film' && (title.includes('film') || ext.includes('film'))) s += 6;
-        if (title.includes('soundtrack') || title.includes('novel') || title.includes('video game') || title.includes('album')) s -= 15;
-        if (p.thumbnail && p.thumbnail.source) s += 2;
-        if (p.pageprops && p.pageprops.wikibase_item) s += 2;
-        return s;
-      };
-      list.sort((a, b) => scorePage(b) - scorePage(a));
-      const best = list[0];
-      if (!best || scorePage(best) < -50) return { poster: '', qid: '' };
-      return {
-        poster: (best.thumbnail && best.thumbnail.source) || '',
-        qid: (best.pageprops && best.pageprops.wikibase_item) || ''
-      };
-    }
-
     function pickWikidataEraImage(p18Claims, targetYear) {
       if (!Array.isArray(p18Claims) || !p18Claims.length) return '';
       let fallback = '';
@@ -2587,92 +2501,55 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           const ent = d2.entities && d2.entities[id];
           if (!ent) return null;
           const name = (ent.labels && ((ent.labels.tr && ent.labels.tr.value) || (ent.labels.en && ent.labels.en.value))) || '';
-          const img = pickWikidataEraImage(ent.claims && ent.claims.P18, targetYear);
+          // Oyuncunun Wikidata'daki kendi fotoğrafı (isimle arama yapılmaz)
+          const img = pickWikidataEraImage(ent.claims && ent.claims.P18, null);
           return name ? { name, img } : null;
         }).filter(Boolean);
-        if (!targetYear) return baseCast;
-        return Promise.all(baseCast.map(async a => ({
-          name: a.name,
-          img: await fetchActorEraPhoto(a.name, targetYear, a.img)
-        })));
+        return baseCast;
       } catch (e) { return []; }
     }
 
     async function loadDetailPoster(item) {
-      showModalPoster(item.poster || '', item.title);
+      const startPoster = getResolvedPoster(item);
+      showModalPoster(startPoster, item.title);
       renderModalCast([]);
-      const cache = getPosterCache();
-      const cached = cache[String(item.id)];
-      if (cached && typeof cached === 'object' && (cached.castFetched || (Array.isArray(cached.cast) && cached.cast.length > 0))) {
+      const cached = getPosterCache()[String(item.id)];
+      if (cached && cached.castFetched) {
         if (selectedMovieId === item.id) {
-          if (cached.poster || item.poster) showModalPoster(item.poster || cached.poster, item.title);
-          if (cached.cast) renderModalCast(cached.cast);
+          if (!startPoster && cached.poster) showModalPoster(cached.poster, item.title);
+          renderModalCast(cached.cast || []);
         }
         return;
       }
-      const cleanTitle = cleanSearchTitle(item.title);
-      const itemYear = item.year || extractYearFromTitle(item.title);
-      let posterUrl = item.poster || (cached && cached.poster) || '';
+      let posterUrl = startPoster;
       let cast = [];
-      let qid = '';
       try {
-        if (item.type === 'Dizi') {
-          let d = null;
-          if (item.imdbId) {
-            const lk = await fetch('https://api.tvmaze.com/lookup/shows?imdb=' + encodeURIComponent(item.imdbId));
-            if (lk.ok) {
-              const show = await lk.json();
-              if (show && show.id) {
-                const full = await fetch('https://api.tvmaze.com/shows/' + show.id + '?embed=cast');
-                if (full.ok) d = await full.json();
-              }
+        // Her şey IMDb numarasıyla birebir eşleştirilir; isimle tahmin yapılmaz.
+        if (item.imdbId) {
+          if (item.type === 'Dizi') {
+            const show = await tvmazeByImdb(item.imdbId, item.tvmazeId);
+            if (show && show.id) {
+              const rawCast = await fetchJson('https://api.tvmaze.com/shows/' + Number(show.id) + '/cast');
+              const seen = new Set();
+              cast = (Array.isArray(rawCast) ? rawCast : []).map(c => ({
+                name: c && c.person && c.person.name,
+                img: (c && c.person && c.person.image && (c.person.image.medium || c.person.image.original)) || ''
+              })).filter(c => c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 6);
+              if (!posterUrl && show.image) posterUrl = show.image.medium || show.image.original || '';
             }
           }
-          if (!d) {
-            const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle) + '&embed=cast');
-            if (r.ok) d = await r.json();
+          if (!cast.length) {
+            const qid = await wikidataQidByImdb(item.imdbId);
+            if (qid) cast = await fetchWikidataCast(qid);
           }
-          if (d) {
-            if (!posterUrl) posterUrl = (d.image && (d.image.medium || d.image.original)) || '';
-            const rawCast = (d._embedded && d._embedded.cast) || [];
-            const seen = new Set();
-            cast = rawCast.map(c => ({
-              name: c && c.person && c.person.name,
-              img: (c && c.person && c.person.image && (c.person.image.medium || c.person.image.original)) || ''
-            })).filter(c => c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 6);
-            if (itemYear && cast.length) {
-              cast = await Promise.all(cast.map(async a => ({
-                name: a.name,
-                img: await fetchActorEraPhoto(a.name, itemYear, a.img)
-              })));
-            }
-          }
-        }
-        if (!posterUrl || !cast.length) {
-          const suffix = item.type === 'Dizi' ? ' TV series' : (item.type === 'Belgesel' ? ' documentary' : ' film');
-          const yr = itemYear ? (' ' + itemYear) : '';
-          const queries = yr ? [cleanTitle + yr + suffix, cleanTitle + suffix, cleanTitle] : [cleanTitle + suffix, cleanTitle];
-          for (const q of queries) {
-            const m = await fetchWikiMeta(q, item.type, itemYear);
-            if (!posterUrl && m.poster) posterUrl = m.poster;
-            if (!qid && m.qid) qid = m.qid;
-            if (posterUrl && qid) break;
-          }
-        }
-        if (posterUrl && selectedMovieId === item.id) {
-          showModalPoster(posterUrl, item.title);
-        }
-        if (!cast.length && qid) {
-          cast = await fetchWikidataCast(qid, itemYear);
         }
       } catch (e) {}
-      setPosterCache(item.id, { poster: posterUrl || '', cast: cast, castFetched: true });
+      setPosterCache(item.id, { poster: (posterUrl && posterUrl !== item.poster) ? posterUrl : '', cast: cast, castFetched: true });
       if (selectedMovieId === item.id) {
-        if (posterUrl) showModalPoster(posterUrl, item.title);
-        if (cast.length) renderModalCast(cast);
+        if (posterUrl && posterUrl !== startPoster) showModalPoster(posterUrl, item.title);
+        renderModalCast(cast);
       }
     }
-
     function updateModalStatusButtons(status) {
       const btnToWatch = document.getElementById('btn-status-to-watch');
       const btnWatched = document.getElementById('btn-status-watched');
@@ -2959,56 +2836,310 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       closeModalAnimated('add-modal', () => { editingMovieId = null; });
     }
 
-    async function autoFetchMovieYear(item) {
-      if (!item || item.year) return;
-      const cleanTitle = cleanSearchTitle(item.title);
-      if (!cleanTitle) return;
-      let foundYear = null;
-      let foundPoster = '';
-      try {
-        if (item.type === 'Dizi') {
-          const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(cleanTitle));
-          if (r.ok) {
-            const d = await r.json();
-            if (d && d.premiered) {
-              const ym = String(d.premiered).match(/^(\d{4})/);
-              if (ym) foundYear = Number(ym[1]);
-            }
-            if (d && d.image) foundPoster = d.image.medium || d.image.original || '';
-          }
+    // --- YAPIM BİLGİLERİ: OMDb (IMDb verisi) + TVmaze (dizi sezon/bölüm) ---
+    // Kural: her şey IMDb numarasıyla birebir eşleştirilir. İsimle bulunan bir sonuç ancak
+    // adı ve yılı tutuyorsa kabul edilir; tutmuyorsa hiçbir şey değiştirilmez.
+    const OMDB_KEY_STORE = 'sinelistem_omdb_key';
+    const META_FIELD_LABELS = { imdb: 'IMDb', duration: 'Süre', year: 'Yıl', poster: 'Afiş', imdbId: 'IMDb no' };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function getOmdbKey() {
+      try { return (localStorage.getItem(OMDB_KEY_STORE) || '').trim(); } catch (e) { return ''; }
+    }
+    function renderOmdbKey() {
+      const el = document.getElementById('omdb-key');
+      if (el) el.value = getOmdbKey();
+    }
+    function saveOmdbKey() {
+      const el = document.getElementById('omdb-key');
+      const v = el ? el.value.trim() : '';
+      if (v) safeSetStorage(OMDB_KEY_STORE, v, true);
+      else { try { localStorage.removeItem(OMDB_KEY_STORE); } catch (e) {} }
+      showToast(v ? '🔑 OMDb anahtarı kaydedildi' : 'OMDb anahtarı silindi');
+    }
+
+    async function fetchJson(url, tries) {
+      tries = tries || 4;
+      for (let i = 0; i < tries; i++) {
+        const r = await fetch(url);
+        if (r.status === 429) { await sleep(2500 * (i + 1)); continue; } // TVmaze hız sınırı
+        if (r.status === 404) return null;
+        if (r.status === 401 && url.indexOf('omdbapi.com') !== -1) {
+          const e = new Error('OMDb anahtarı geçersiz ya da bugünkü 1000 sorgu hakkı doldu');
+          e.fatal = true;
+          throw e;
         }
-        if (!foundYear) {
-          const suffix = item.type === 'Dizi' ? ' TV series' : (item.type === 'Belgesel' ? ' documentary' : ' film');
-          for (const q of [cleanTitle + suffix, cleanTitle]) {
-            const m = await fetchWikiMeta(q, item.type, null);
-            if (!foundPoster && m.poster) foundPoster = m.poster;
-            if (m.qid) {
-              const r1 = await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&ids=' + encodeURIComponent(m.qid) + '&props=claims&format=json&origin=*');
-              if (r1.ok) {
-                const d1 = await r1.json();
-                const claims = d1.entities && d1.entities[m.qid] && d1.entities[m.qid].claims;
-                const p577 = claims && (claims.P577 || claims.P580);
-                const tStr = p577 && p577[0] && p577[0].mainsnak && p577[0].mainsnak.datavalue && p577[0].mainsnak.datavalue.value && p577[0].mainsnak.datavalue.value.time;
-                if (tStr) {
-                  const ym = String(tStr).match(/(\d{4})/);
-                  if (ym) { foundYear = Number(ym[1]); break; }
-                }
-              }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }
+      throw new Error('Kaynak çok yoğun, biraz sonra tekrar dene');
+    }
+
+    async function omdbCall(params) {
+      const key = getOmdbKey();
+      if (!key) return null;
+      const d = await fetchJson('https://www.omdbapi.com/?apikey=' + encodeURIComponent(key) + '&' + params);
+      if (!d) return null;
+      if (d.Response === 'False') {
+        const err = String(d.Error || '');
+        if (/limit|api key|invalid/i.test(err)) { const e = new Error('OMDb: ' + err); e.fatal = true; throw e; }
+        return null; // bulunamadı
+      }
+      return d;
+    }
+    function omdbById(imdbId) {
+      if (!/^tt\d+$/.test(imdbId || '')) return Promise.resolve(null);
+      return omdbCall('i=' + encodeURIComponent(imdbId));
+    }
+    async function omdbFind(title, type, year) {
+      const base = 't=' + encodeURIComponent(title) + (type ? '&type=' + type : '');
+      let d = await omdbCall(base + (year ? '&y=' + year : ''));
+      if (d) return d;
+      if (year) { d = await omdbCall(base); if (d && yearsMatch(year, yearOf(d.Year))) return d; }
+      const s = await omdbCall('s=' + encodeURIComponent(title) + (type ? '&type=' + type : ''));
+      const hit = s && Array.isArray(s.Search)
+        ? s.Search.find(x => titleClose(title, x.Title) && yearsMatch(year, yearOf(x.Year)))
+        : null;
+      return hit ? omdbById(hit.imdbID) : null;
+    }
+
+    async function tvmazeByImdb(imdbId, knownId) {
+      if (knownId) {
+        const s = await fetchJson('https://api.tvmaze.com/shows/' + Number(knownId));
+        if (s && s.externals && s.externals.imdb === imdbId) return s;
+      }
+      if (!/^tt\d+$/.test(imdbId || '')) return null;
+      return fetchJson('https://api.tvmaze.com/lookup/shows?imdb=' + encodeURIComponent(imdbId));
+    }
+    async function tvmazeSeasonCount(showId) {
+      const list = await fetchJson('https://api.tvmaze.com/shows/' + Number(showId) + '/seasons');
+      if (!Array.isArray(list)) return 0;
+      const today = new Date().toISOString().slice(0, 10);
+      // Duyurulmuş ama henüz başlamamış sezonlar sayılmaz
+      return list.filter(x => x && x.premiereDate && x.premiereDate <= today).length;
+    }
+    async function wikidataQidByImdb(imdbId) {
+      if (!/^tt\d+$/.test(imdbId || '')) return '';
+      const d = await fetchJson('https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=' +
+        encodeURIComponent('haswbstatement:P345=' + imdbId) + '&srlimit=1&format=json&origin=*');
+      const hit = d && d.query && d.query.search && d.query.search[0];
+      return hit && /^Q\d+$/.test(hit.title) ? hit.title : '';
+    }
+
+    function yearOf(v) {
+      const m = String(v || '').match(/(\d{4})/);
+      return m ? Number(m[1]) : null;
+    }
+    function yearsMatch(a, b) {
+      return !a || !b || Math.abs(Number(a) - Number(b)) <= 1;
+    }
+    function normTitleLoose(s) {
+      return String(s || '').replace(/\s*\([^)]*\)/g, ' ').toLowerCase().replace(/ı/g, 'i')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(the|a|an) /, '');
+    }
+    function titleClose(a, b) {
+      const x = normTitleLoose(a), y = normTitleLoose(b);
+      if (!x || !y) return false;
+      return x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1);
+    }
+
+    // Tek bir yapımın bilgilerini kaynaklardan tazeler. keep: kullanıcının elle yazdığı, dokunulmayacak alanlar.
+    async function refreshItemMeta(item, opts) {
+      opts = opts || {};
+      const keep = opts.keep || {};
+      const hasKey = !!getOmdbKey();
+      const isSeries = item.type === 'Dizi';
+      const omType = item.type === 'Dizi' ? 'series' : (item.type === 'Film' ? 'movie' : '');
+      const clean = cleanSearchTitle(item.title);
+      const myYear = Number(item.year) || extractYearFromTitle(item.title) || null;
+      const out = { changes: [], flag: '', notFound: false, needKey: !hasKey && !isSeries };
+      let imdbId = item.imdbId || '';
+      let om = null, tv = null;
+
+      if (hasKey) {
+        if (imdbId) {
+          om = await omdbById(imdbId);
+          if (om && !yearsMatch(myYear, yearOf(om.Year))) {
+            // Kayıttaki IMDb numarası başka bir yapıma ait olabilir: adı ve yılı tutanı ara
+            const alt = await omdbFind(clean, omType, myYear);
+            if (alt && alt.imdbID !== imdbId && titleClose(item.title, alt.Title) && yearsMatch(myYear, yearOf(alt.Year))) {
+              om = alt;
+            } else {
+              out.flag = 'IMDb numarası başka bir yapımı gösteriyor: ' + om.Title + ' (' + om.Year + '). Değiştirilmedi.';
+              om = null;
             }
           }
+        } else {
+          const alt = await omdbFind(clean, omType, myYear);
+          if (alt && titleClose(item.title, alt.Title) && yearsMatch(myYear, yearOf(alt.Year))) om = alt;
         }
-      } catch (e) {}
-      if (foundYear || foundPoster) {
-        const target = movies.find(m => m.id === item.id);
-        if (!target) return;
-        if (foundYear && !target.year) target.year = foundYear;
-        if (foundPoster && !target.poster) target.poster = foundPoster;
-        saveData();
-        renderApp();
-        if (selectedMovieId === target.id && !document.getElementById('detail-modal').classList.contains('hidden')) {
-          document.getElementById('modal-type-badge').textContent = target.year ? `${target.type} • ${target.year}` : target.type;
+        if (om) imdbId = om.imdbID;
+      }
+
+      const seriesLike = isSeries || (om && om.Type === 'series');
+      if (seriesLike && !out.flag) {
+        if (imdbId) tv = await tvmazeByImdb(imdbId, imdbId === item.imdbId ? item.tvmazeId : null);
+        if (!tv && !imdbId) {
+          const s = await fetchJson('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(clean));
+          if (s && titleClose(item.title, s.name) && yearsMatch(myYear, yearOf(s.premiered))) {
+            tv = s;
+            if (s.externals && s.externals.imdb) imdbId = s.externals.imdb;
+          }
         }
       }
+      if (!om && !tv) { out.notFound = !out.flag && (hasKey || isSeries); return out; }
+
+      const upd = {};
+      if (imdbId && imdbId !== item.imdbId) upd.imdbId = imdbId;
+      const y = om ? yearOf(om.Year) : yearOf(tv && tv.premiered);
+      if (y && !keep.year && y !== Number(item.year)) upd.year = y;
+      if (om && !keep.imdb) {
+        const r = parseFloat(om.imdbRating);
+        if (r > 0 && r !== Number(item.imdb)) upd.imdb = r;
+      }
+      if (!keep.duration) {
+        const omMin = om ? parseInt(om.Runtime, 10) : NaN;
+        let dur = '';
+        if (seriesLike) {
+          const seasons = tv ? await tvmazeSeasonCount(tv.id) : parseInt(om && om.totalSeasons, 10);
+          const mins = tv ? (tv.averageRuntime || tv.runtime) : omMin;
+          const parts = [];
+          if (seasons > 0) parts.push(seasons + ' sezon');
+          if (mins > 0) parts.push(mins + ' dk');
+          dur = parts.join(' · ');
+        } else if (omMin > 0) {
+          dur = omMin + ' dk';
+        }
+        if (dur && dur !== item.duration) upd.duration = dur;
+      }
+      const newPoster = (om && om.Poster && om.Poster !== 'N/A') ? om.Poster
+        : ((tv && tv.image) ? (tv.image.medium || tv.image.original || '') : '');
+      if (newPoster && newPoster !== item.poster && (!item.poster || upd.imdbId)) upd.poster = newPoster;
+
+      if (tv && tv.id) item.tvmazeId = tv.id;
+      Object.keys(upd).forEach(k => {
+        out.changes.push({ field: k, from: item[k], to: upd[k] });
+        item[k] = upd[k];
+      });
+      if (upd.imdbId || upd.poster) {
+        try {
+          const c = getPosterCache();
+          if (c[String(item.id)]) { delete c[String(item.id)]; safeSetStorage(POSTER_CACHE_KEY, JSON.stringify(c), false); }
+        } catch (e) {}
+      }
+      return out;
+    }
+
+    // Yeni eklenen ya da adı değişen yapımın bilgilerini otomatik doldurur
+    async function autoFillMeta(item, keep) {
+      try {
+        const res = await refreshItemMeta(item, { keep: keep || {} });
+        if (!movies.includes(item)) return;
+        if (res.changes.length) {
+          saveData();
+          renderApp();
+          if (selectedMovieId === item.id && !document.getElementById('detail-modal').classList.contains('hidden')) openDetailModal(item.id);
+          showToast('🎬 Bilgiler bulundu: ' + item.title + (item.year ? ' (' + item.year + ')' : '') + (item.imdb ? ' • IMDb ' + item.imdb : ''));
+        } else if (res.flag) {
+          showToast('⚠️ ' + res.flag);
+        } else if (res.needKey) {
+          showToast('Film bilgilerinin otomatik gelmesi için Ayarlar’a OMDb anahtarı gir');
+        } else if (res.notFound) {
+          showToast('Bu yapım kaynaklarda bulunamadı; bilgileri elle girebilirsin');
+        }
+      } catch (e) {
+        showToast('Bilgiler alınamadı: ' + e.message);
+      }
+    }
+
+    // Bütün listeyi tazeler ve ne değiştiğini raporlar
+    let metaRunning = false;
+    async function runMetaRefresh() {
+      if (metaRunning) return;
+      const statusEl = document.getElementById('meta-status');
+      const reportEl = document.getElementById('meta-report');
+      const btn = document.getElementById('meta-run-btn');
+      const hasKey = !!getOmdbKey();
+      if (!hasKey && !confirm('OMDb anahtarı girilmedi.\n\nSadece dizilerin sezon sayısı, bölüm süresi ve yılı güncellenecek. IMDb puanları ve film süreleri için önce anahtar girmen gerekir.\n\nYine de devam edilsin mi?')) return;
+      metaRunning = true;
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-50'); }
+      if (reportEl) { reportEl.classList.add('hidden'); reportEl.innerHTML = ''; }
+      const queue = movies.filter(m => hasKey || m.type === 'Dizi');
+      const total = queue.length;
+      const changed = [], flags = [], notFound = [];
+      let done = 0, fatal = '', errors = 0;
+      const worker = async () => {
+        while (queue.length && !fatal) {
+          const item = queue.shift();
+          try {
+            const res = await refreshItemMeta(item, {});
+            if (res.changes.length) changed.push({ item, changes: res.changes });
+            if (res.flag) flags.push({ item, msg: res.flag });
+            else if (res.notFound) notFound.push(item);
+          } catch (e) {
+            if (e.fatal) fatal = e.message; else errors++;
+          }
+          done++;
+          if (statusEl) statusEl.textContent = `Güncelleniyor... ${done}/${total}`;
+          if (done % 50 === 0) saveData();
+          await sleep(120);
+        }
+      };
+      try {
+        await Promise.all([worker(), worker(), worker()]);
+      } finally {
+        saveData();
+        renderApp();
+        metaRunning = false;
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-50'); }
+      }
+      let msg = `Bitti: ${done}/${total} yapım kontrol edildi, ${changed.length} tanesi güncellendi.`;
+      if (flags.length) msg += ` ${flags.length} tanesi kontrol istiyor.`;
+      if (notFound.length) msg += ` ${notFound.length} tanesi bulunamadı.`;
+      if (errors) msg += ` ${errors} tanesinde bağlantı hatası oldu (tekrar çalıştırabilirsin).`;
+      if (fatal) msg = '⛔ Durdu: ' + fatal + '. ' + msg;
+      if (statusEl) statusEl.textContent = msg;
+      renderMetaReport(changed, flags, notFound, !!fatal);
+    }
+
+    function renderMetaReport(changed, flags, notFound, stopped) {
+      const el = document.getElementById('meta-report');
+      if (!el) return;
+      el.innerHTML = '';
+      const line = (text, cls, item) => {
+        const row = document.createElement(item ? 'button' : 'div');
+        if (item) {
+          row.type = 'button';
+          row.onclick = () => { closeStatsModalDirect(); openDetailModal(item.id); };
+        }
+        row.className = 'block w-full text-left leading-snug ' + (cls || 'text-slate-300');
+        row.textContent = text;
+        el.appendChild(row);
+      };
+      const fmt = c => {
+        const label = META_FIELD_LABELS[c.field] || c.field;
+        if (c.field === 'poster') return 'afiş yenilendi';
+        return `${label} ${c.from === undefined || c.from === null || c.from === '' ? '—' : c.from} → ${c.to}`;
+      };
+      if (flags.length) {
+        line('⚠️ Kontrol etmen gerekenler (dokunulmadı):', 'text-amber-300 font-bold');
+        flags.forEach(f => line('• ' + f.item.title + ': ' + f.msg, 'text-amber-200', f.item));
+      }
+      if (notFound.length) {
+        line('❓ Kaynaklarda bulunamayanlar:', 'text-slate-400 font-bold pt-1');
+        notFound.slice(0, 60).forEach(m => line('• ' + m.title, 'text-slate-400', m));
+      }
+      if (changed.length) {
+        line('✅ Güncellenenler:', 'text-emerald-300 font-bold pt-1');
+        changed.slice(0, 300).forEach(c => line('• ' + c.item.title + ': ' + c.changes.map(fmt).join(', '), 'text-slate-300', c.item));
+        if (changed.length > 300) line(`… ve ${changed.length - 300} yapım daha`, 'text-slate-500');
+      }
+      if (!el.childElementCount) {
+        if (stopped) { el.classList.add('hidden'); return; }
+        line('Değişiklik gerekmedi; bilgiler güncel.', 'text-slate-400');
+      }
+      el.classList.remove('hidden');
     }
 
     function submitNewMovie() {
@@ -3025,6 +3156,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       const imdb = parseFloat(document.getElementById('new-imdb').value) || null;
       const genre = document.getElementById('new-genre').value.trim() || 'Genel';
       const desc = document.getElementById('new-desc').value.trim() || '';
+      // Kullanıcının elle yazdığı alanlar otomatik bilgiyle ezilmez
+      const typed = {
+        year: !!document.getElementById('new-year').value.trim(),
+        duration: !!document.getElementById('new-duration').value.trim(),
+        imdb: !!document.getElementById('new-imdb').value.trim()
+      };
 
       const tags = genre.split(',').map(s => s.trim()).filter(Boolean);
       if (type === 'Belgesel' && !tags.includes('Belgesel')) tags.push('Belgesel');
@@ -3039,6 +3176,12 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
         const item = movies.find(m => m.id === editingMovieId);
         if (item) {
           const titleChanged = item.title !== title || item.type !== type;
+          // Ad değiştiyse: formda elle değiştirilen alanlar korunur, gerisi yeni yapıma göre doldurulur
+          const keepOnRename = {
+            year: (year || null) !== (item.year || null),
+            duration: duration !== (item.duration || ''),
+            imdb: (imdb || null) !== (item.imdb || null)
+          };
           // Etiketler: tür yazısı değişmediyse dokunma. Değiştiyse yalnızca eski tür
           // yazısından gelen etiketleri yenileriyle değiştir; kategori (Zaman Döngüsü vb.)
           // ve özel koleksiyon etiketleri korunur.
@@ -3065,6 +3208,9 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           item.desc = desc;
           if (titleChanged) {
             removeTombstone(item);
+            delete item.imdbId;
+            delete item.tvmazeId;
+            delete item.poster;
             try {
               const c = getPosterCache();
               delete c[String(item.id)];
@@ -3074,7 +3220,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
           saveData();
           renderApp();
           closeAddModalDirect();
-          if (!item.year) autoFetchMovieYear(item);
+          if (titleChanged) autoFillMeta(item, keepOnRename);
           showToast('✏️ "' + title + '" güncellendi');
           return;
         }
@@ -3103,7 +3249,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       saveData();
       renderApp();
       closeAddModalDirect();
-      if (!newMovie.year) autoFetchMovieYear(newMovie);
+      autoFillMeta(newMovie, typed);
       showToast('➕ "' + title + '" listeye eklendi');
     }
 
@@ -3541,7 +3687,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
       return true;
     }
     const DEFAULT_BY_ID = new Map(INITIAL_MOVIES.map(m => [m.id, m]));
-    const DEFAULT_META_FIELDS = ['title', 'type', 'year', 'duration', 'imdb', 'genre', 'tags', 'desc', 'poster'];
+    const DEFAULT_META_FIELDS = ['title', 'type', 'year', 'duration', 'imdb', 'genre', 'tags', 'desc', 'poster', 'imdbId'];
     const normBaseTitle = s => String(s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
     const INIT_TITLE_SET = new Set(INITIAL_MOVIES.map(m => normBaseTitle(m.title)));
     function isDuplicatePastOfInitial(m) {
@@ -3564,7 +3710,7 @@ const INITIAL_MOVIES = [{"id":1,"title":"50 First Dates","type":"Film","genre":"
     let remoteNeedsCleanup = false;
 
     const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, !!m.pinned, m.watchedAt || 0,
-      m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags, m.poster || '']);
+      m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags, m.poster || '', m.imdbId || '']);
     const movieKey = m => String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase();
 
     function initSigs() { lastSig = new Map(movies.map(m => [m.id, movieSig(m)])); }
