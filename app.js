@@ -2045,6 +2045,27 @@
       return x === y || (x.length >= 4 && y.indexOf(x) !== -1) || (y.length >= 4 && x.indexOf(y) !== -1);
     }
 
+    // TMDB'den IMDb numarasıyla Türkçe konu özeti (yoksa İngilizcesi)
+    async function fillDescFromTmdb(item) {
+      if (!item || !/^tt\d+$/.test(item.imdbId || '')) return;
+      if (!getTmdbKey()) { showToast('Konunun otomatik gelmesi için Ayarlar’a TMDB anahtarı gir'); return; }
+      try {
+        const pick = f => f && ((item.type === 'Dizi' ? (f.tv_results || [])[0] : (f.movie_results || [])[0]) || (f.movie_results || [])[0] || (f.tv_results || [])[0]);
+        let hit = pick(await tmdbGet('/find/' + item.imdbId, { external_source: 'imdb_id', language: 'tr-TR' }));
+        let text = hit && (hit.overview || '').trim();
+        if (!text) {
+          hit = pick(await tmdbGet('/find/' + item.imdbId, { external_source: 'imdb_id', language: 'en-US' }));
+          text = hit && (hit.overview || '').trim();
+        }
+        if (!text || !movies.includes(item) || text === item.desc) return;
+        item.desc = text;
+        saveData();
+        renderApp();
+        if (selectedMovieId === item.id && !document.getElementById('detail-modal').classList.contains('hidden')) openDetailModal(item.id);
+        showToast('📝 Konu güncellendi: ' + item.title);
+      } catch (e) { /* konu gelmezse eskisi kalır */ }
+    }
+
     // TMDB'den IMDb numarasıyla afiş (anahtar varsa)
     async function tmdbPosterByImdb(imdbId) {
       if (!getTmdbKey() || !/^tt\d+$/.test(imdbId || '')) return '';
@@ -2935,8 +2956,11 @@
           item.imdb = imdb;
           item.genre = genre;
           item.tags = newTags;
+          const oldDesc = item.desc || '';
           item.desc = desc;
           const idChanged = idInput !== (item.imdbId || '');
+          // Konu yazısı: IMDb linki değişip konu elle değiştirilmediyse ya da konu kutusu boşaltıldıysa TMDB'den Türkçesi gelir
+          const wantDesc = !!idInput && (!desc || ((idChanged || titleChanged) && desc === oldDesc));
           if (titleChanged || idChanged) {
             if (titleChanged) removeTombstone(item);
             delete item.imdbId;
@@ -2954,6 +2978,7 @@
           renderApp();
           closeAddModalDirect();
           if (titleChanged || idChanged) autoFillMeta(item, keepOnRename, !!idInput);
+          if (wantDesc) fillDescFromTmdb(item);
           showToast('✏️ "' + title + '" güncellendi');
           return;
         }
