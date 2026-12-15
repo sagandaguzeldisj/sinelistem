@@ -2077,21 +2077,31 @@
       }
 
       const seriesLike = isSeries || (om && om.Type === 'series');
+      let tmdbTv = null;
       if (seriesLike && !out.flag) {
         if (imdbId) tv = await tvmazeByImdb(imdbId, imdbId === item.imdbId ? item.tvmazeId : null);
-        if (!tv && !imdbId) {
-          const s = await fetchJson('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(clean));
-          if (s && titleClose(item.title, s.name) && yearsMatch(myYear, yearOf(s.premiered))) {
+        if (!tv) {
+          // TVmaze'de IMDb bağlantısı olmayan diziler: adı ve yılı birebir tutuyorsa kabul et.
+          // TVmaze başka bir IMDb numarası gösteriyorsa bu başka bir dizidir, alınmaz.
+          const s = await fetchJson('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(clean)).catch(() => null);
+          const sImdb = s && s.externals && s.externals.imdb;
+          if (s && titleClose(item.title, s.name) && myYear && yearsMatch(myYear, yearOf(s.premiered)) && (!imdbId || !sImdb || sImdb === imdbId)) {
             tv = s;
-            if (s.externals && s.externals.imdb) imdbId = s.externals.imdb;
+            if (sImdb && !imdbId) imdbId = sImdb;
           }
         }
+        if (!tv && imdbId && getTmdbKey()) {
+          // Son çare TMDB (IMDb numarasıyla birebir): sezon, bölüm, bölüm süresi
+          const f = await tmdbGet('/find/' + imdbId, { external_source: 'imdb_id' }).catch(() => null);
+          const hit = f && (f.tv_results || [])[0];
+          if (hit) tmdbTv = await tmdbGet('/tv/' + hit.id, { language: 'tr-TR' }).catch(() => null);
+        }
       }
-      if (!om && !tv) { out.notFound = !out.flag && (hasKey || isSeries); if (!out.needKey) { item.metaAt = Date.now(); item.metaFull = hasKey; item.metaV = META_VERSION; } return out; }
+      if (!om && !tv && !tmdbTv) { out.notFound = !out.flag && (hasKey || isSeries); if (!out.needKey) { item.metaAt = Date.now(); item.metaFull = hasKey; item.metaV = META_VERSION; } return out; }
 
       const upd = {};
       if (imdbId && imdbId !== item.imdbId) upd.imdbId = imdbId;
-      const y = om ? yearOf(om.Year) : yearOf(tv && tv.premiered);
+      const y = om ? yearOf(om.Year) : (tv ? yearOf(tv.premiered) : yearOf(tmdbTv && tmdbTv.first_air_date));
       if (y && !keep.year && y !== Number(item.year)) {
         const myY = Number(item.year) || 0;
         if (!myY || Math.abs(y - myY) <= 1) {
@@ -2111,9 +2121,9 @@
         const omMin = om ? parseInt(om.Runtime, 10) : NaN;
         let dur = '';
         if (seriesLike) {
-          const seasons = tv ? await tvmazeSeasonCount(tv.id) : parseInt(om && om.totalSeasons, 10);
-          const episodes = tv ? await tvmazeAiredEpisodes(tv.id).catch(() => 0) : 0;
-          const mins = tv ? (tv.averageRuntime || tv.runtime) : omMin;
+          const seasons = tv ? await tvmazeSeasonCount(tv.id) : (tmdbTv ? tmdbAiredSeasons(tmdbTv) : parseInt(om && om.totalSeasons, 10));
+          const episodes = tv ? await tvmazeAiredEpisodes(tv.id).catch(() => 0) : (tmdbTv ? tmdbAiredEpisodes(tmdbTv) : 0);
+          const mins = tv ? (tv.averageRuntime || tv.runtime) : ((tmdbTv && tmdbEpisodeMinutes(tmdbTv)) || omMin);
           dur = seriesDurationText(seasons, episodes, mins);
         } else if (omMin > 0) {
           dur = omMin + ' dk';
@@ -2121,7 +2131,8 @@
         if (dur && dur !== item.duration) upd.duration = dur;
       }
       let newPoster = (om && om.Poster && om.Poster !== 'N/A') ? om.Poster
-        : ((tv && tv.image) ? (tv.image.medium || tv.image.original || '') : '');
+        : ((tv && tv.image) ? (tv.image.medium || tv.image.original || '')
+          : ((tmdbTv && tmdbTv.poster_path) ? 'https://image.tmdb.org/t/p/w342' + tmdbTv.poster_path : ''));
       if (!newPoster && imdbId && (!item.poster || upd.imdbId)) newPoster = await tmdbPosterByImdb(imdbId);
       if (newPoster && newPoster !== item.poster && (!item.poster || upd.imdbId)) upd.poster = newPoster;
 
@@ -2620,8 +2631,17 @@
     // Yeni eklenen ya da adı değişen yapımın bilgilerini otomatik doldurur
     async function autoFillMeta(item, keep, trustId) {
       try {
-        const res = await refreshItemMeta(item, { keep: keep || {}, trustId: !!trustId });
+        let res, omdbDown = false;
+        try {
+          res = await refreshItemMeta(item, { keep: keep || {}, trustId: !!trustId });
+        } catch (e) {
+          if (!e.fatal) throw e;
+          // OMDb hakkı dolu: diziler TVmaze'den, afiş TMDB'den yine de gelsin
+          omdbDown = true;
+          res = await refreshItemMeta(item, { keep: keep || {}, trustId: !!trustId, noOmdb: true });
+        }
         if (!movies.includes(item)) return;
+        if (omdbDown) setTimeout(() => showToast('ℹ️ OMDb hakkı dolu: IMDb puanı hak yenilenince Ayarlar > Bilgileri Güncelle ile gelir'), 2600);
         if (res.changes.length) {
           saveData();
           renderApp();
@@ -2835,6 +2855,7 @@
             if (titleChanged) removeTombstone(item);
             delete item.imdbId;
             delete item.tvmazeId;
+            delete item.metaAt; delete item.metaV; delete item.metaFull; // toplu güncelleme bunu yeniden kontrol etsin
             item.poster = ''; // eski afiş başka yapıma ait: boş bırak, kodun içindeki eski afiş geri gelmesin
             if (idInput) item.imdbId = idInput;
             try {
