@@ -185,6 +185,30 @@
           fixed += n;
         }
       } catch (e) {}
+      // Güncellemenin kaydırdığı yıllar (bir kez, v53 sonrası): başlangıç listesindeki yıla dön
+      try {
+        if (!localStorage.getItem('sinelistem_year_fix_v3')) {
+          let n = 0;
+          movies.forEach(m => {
+            const d = src.get(m.id);
+            if (!d || !d.year || !m.year) return;
+            const diff = Math.abs(Number(m.year) - Number(d.year));
+            if (diff >= 1 && diff <= 3) { m.year = d.year; n++; }
+          });
+          // Yanlış IMDb numaralı iki kayıt (Hurok, The Take): doğrusuna geçir, bilgileri yeniden çekilsin
+          const fixIds = { 30: ['tt4029252', 'tt4118932', null], 38: ['tt14115412', 'tt2368619', 2016] };
+          Object.keys(fixIds).forEach(k => {
+            const m = movies.find(x => x.id === Number(k));
+            const [bad, good, yr] = fixIds[k];
+            if (m && (m.imdbId === bad || !m.imdbId)) {
+              m.imdbId = good; m.poster = ''; if (yr) m.year = yr;
+              delete m.metaAt; delete m.metaFull; delete m.metaV; n++;
+            }
+          });
+          localStorage.setItem('sinelistem_year_fix_v3', String(n));
+          fixed += n;
+        }
+      } catch (e) {}
       // Bozuk kısa film süreleri (bir kez): başlangıç listesinde 40 dk'dan uzun olan film "4 dk" olmuşsa geri al
       try {
         if (!localStorage.getItem('sinelistem_runtime_fix_v1')) {
@@ -2216,17 +2240,15 @@
       const y = om ? yearOf(om.Year) : (tv ? yearOf(tv.premiered) : yearOf(tmdbTv && tmdbTv.first_air_date));
       if (y && !keep.year && y !== Number(item.year)) {
         const myY = Number(item.year) || 0;
-        if (!myY) {
-          upd.year = y;
-        } else if (!om && tv) {
-          // TVmaze'in ilk yayın tarihi güvenilir
-          upd.year = y;
-        } else {
-          // OMDb çoğu zaman ilk gösterim yılını değil ABD'deki vizyon yılını verir
-          // (Memento 2000 → 2001, 7. Koğuştaki Mucize 2019 → 2025 gibi). Kayıtlı yıl ancak
-          // ikinci bir kaynak (TMDB ya da Wikidata) da aynı yılı söylüyorsa değişir.
+        // Kayıtlı yıl hiç değiştirilmez, yalnızca boş yıl doldurulur. Kaynaklar (OMDb, TMDB) çoğu zaman
+        // ilk gösterim yılını değil bir ülkedeki vizyon yılını verir: Ex Machina 2014 → 2015,
+        // The Fall 2006 → 2008, Memento 2000 → 2001. Listedeki yıllar IMDb'deki yıllarla aynıdır.
+        if (!myY) upd.year = y;
+        else if (opts.trustId) {
+          // IMDb linkini sen değiştirdin: yıl yeni yapımdan gelir. Kaynaklardan erken olanı (ilk gösterim) alınır.
           const vy = await verifiedYear(imdbId, seriesLike);
-          if (vy && vy === y) upd.year = y;
+          const best = vy ? Math.min(vy, y) : y;
+          if (best !== myY) upd.year = best;
         }
       }
       if (om && !keep.imdb) {
