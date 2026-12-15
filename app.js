@@ -162,6 +162,28 @@
           fixed += p;
         }
       } catch (e) {}
+      // v48-v49 toplu güncellemesinin bozduğu yıllar ve IMDb numaraları (bir kez):
+      // o güne kadar başlangıç listesindeki yapımların yılları listeyle birebir aynıydı.
+      try {
+        if (!localStorage.getItem('sinelistem_year_fix_v2')) {
+          let n = 0;
+          movies.forEach(m => {
+            const d = src.get(m.id);
+            if (!d) return;
+            let ch = false;
+            if (d.imdbId && m.imdbId && m.imdbId !== d.imdbId && titleClose(m.title, d.title) && m.imdbId !== 'tt4132692') {
+              m.imdbId = d.imdbId;
+              if (d.poster) m.poster = d.poster;
+              if (d.imdb) m.imdb = d.imdb;
+              ch = true;
+            }
+            if (d.year && m.year && Math.abs(Number(m.year) - Number(d.year)) === 1) { m.year = d.year; ch = true; }
+            if (ch) n++;
+          });
+          localStorage.setItem('sinelistem_year_fix_v2', String(n));
+          fixed += n;
+        }
+      } catch (e) {}
       try { if (localStorage.getItem(FLAG)) return fixed; } catch (e) { return fixed; }
       const suspects = movies.filter(m => {
         const d = src.get(m.id);
@@ -2046,7 +2068,7 @@
       if (hasKey) {
         if (imdbId) {
           om = await omdbById(imdbId);
-          if (om && !opts.trustId && !sameWork(item, om, myYear)) {
+          if (om && !opts.trustId && !sameWork(item, om, myYear) && !titleClose(item.title, om.Title)) {
             // Kayıttaki IMDb numarası başka bir yapıma ait olabilir: adı ve yılı tutanı ara
             const alt = await omdbFind(clean, omType, myYear);
             if (alt && alt.imdbID !== imdbId && titleClose(item.title, alt.Title) && yearsMatch(myYear, yearOf(alt.Year))) {
@@ -2104,13 +2126,17 @@
       const y = om ? yearOf(om.Year) : (tv ? yearOf(tv.premiered) : yearOf(tmdbTv && tmdbTv.first_air_date));
       if (y && !keep.year && y !== Number(item.year)) {
         const myY = Number(item.year) || 0;
-        if (!myY || Math.abs(y - myY) <= 1) {
+        if (!myY) {
+          upd.year = y;
+        } else if (!om && tv) {
+          // TVmaze'in ilk yayın tarihi güvenilir
           upd.year = y;
         } else {
-          // OMDb bazen başka ülkedeki gösterim yılını verir (7. Koğuştaki Mucize 2019 → 2025 gibi).
-          // Büyük farkta ikinci bir kaynağa sor; o da bizimkinden farklı diyorsa değiştir.
+          // OMDb çoğu zaman ilk gösterim yılını değil ABD'deki vizyon yılını verir
+          // (Memento 2000 → 2001, 7. Koğuştaki Mucize 2019 → 2025 gibi). Kayıtlı yıl ancak
+          // ikinci bir kaynak (TMDB ya da Wikidata) da aynı yılı söylüyorsa değişir.
           const vy = await verifiedYear(imdbId, seriesLike);
-          if (vy && vy !== myY && Math.abs(vy - y) <= 1) upd.year = vy;
+          if (vy && vy === y) upd.year = y;
         }
       }
       if (om && !keep.imdb) {

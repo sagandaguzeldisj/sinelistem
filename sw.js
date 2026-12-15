@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sinelistem-v49';
+const CACHE_NAME = 'sinelistem-v50';
 const ASSETS = [
   './',
   './index.html',
