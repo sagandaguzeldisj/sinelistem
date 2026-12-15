@@ -775,6 +775,8 @@
       <div class="space-y-2 pt-2 border-t border-slate-800">
         <button type="button" onclick="showMissingWatchDates()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">📅 İzlenme Tarihi Eksik Olanlar</button>
         <div id="missing-dates" class="hidden max-h-56 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2 space-y-1 text-[11px]"></div>
+        <button type="button" id="dupes-btn" onclick="showDuplicates()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">🔁 İki Kez Eklenenler</button>
+        <div id="dupes-box" class="hidden max-h-72 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2 space-y-2 text-[11px]"></div>
       </div>
 
       <!-- Backup & Restore Actions -->

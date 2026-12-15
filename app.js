@@ -185,6 +185,20 @@
           fixed += n;
         }
       } catch (e) {}
+      // Bozuk kısa film süreleri (bir kez): başlangıç listesinde 40 dk'dan uzun olan film "4 dk" olmuşsa geri al
+      try {
+        if (!localStorage.getItem('sinelistem_runtime_fix_v1')) {
+          let n = 0;
+          movies.forEach(m => {
+            const d = src.get(m.id);
+            if (!d || m.type === 'Dizi' || /sezon|bölüm/i.test(m.duration || '')) return;
+            const cur = durationMinutes(m.duration), def = durationMinutes(d.duration);
+            if (cur && cur < 40 && def >= 40) { m.duration = d.duration; n++; }
+          });
+          localStorage.setItem('sinelistem_runtime_fix_v1', String(n));
+          fixed += n;
+        }
+      } catch (e) {}
       try { if (localStorage.getItem(FLAG)) return fixed; } catch (e) { return fixed; }
       const suspects = movies.filter(m => {
         const d = src.get(m.id);
@@ -2228,7 +2242,9 @@
           const mins = tv ? (tv.averageRuntime || tv.runtime) : ((tmdbTv && tmdbEpisodeMinutes(tmdbTv)) || omMin);
           dur = seriesDurationText(seasons, episodes, mins);
         } else if (omMin > 0) {
-          dur = omMin + ' dk';
+          // Saçma kısa süreleri alma (85 dk'lık film "4 dk" olmasın): kısa filmse zaten kayıtlı süre de kısadır
+          const myMin = durationMinutes(item.duration);
+          if (omMin >= 40 || !myMin || Math.abs(omMin - myMin) <= 10) dur = omMin + ' dk';
         }
         if (dur && dur !== item.duration) upd.duration = dur;
       }
@@ -2273,6 +2289,91 @@
         b.textContent = '• ' + m.title;
         b.onclick = () => { closeStatsModalDirect(); openDetailModal(m.id); };
         box.appendChild(b);
+      });
+    }
+
+    // --- İKİ KEZ EKLENENLER ---
+    // Aynı IMDb numarasına sahip kayıtlar aynı yapımdır (biri Türkçe, biri İngilizce adla eklenmiş olabilir)
+    function findDuplicateGroups() {
+      const by = new Map();
+      movies.forEach(m => {
+        if (!/^tt\d+$/.test(m.imdbId || '')) return;
+        if (!by.has(m.imdbId)) by.set(m.imdbId, []);
+        by.get(m.imdbId).push(m);
+      });
+      return Array.from(by.values()).filter(g => g.length > 1);
+    }
+    function updateDuplicateButton() {
+      const btn = document.getElementById('dupes-btn');
+      if (!btn) return;
+      const n = findDuplicateGroups().length;
+      btn.textContent = n ? `🔁 İki Kez Eklenenler (${n})` : '🔁 İki Kez Eklenenler';
+      btn.classList.toggle('text-amber-200', !!n);
+      btn.classList.toggle('border-amber-500/50', !!n);
+    }
+    const STATUS_RANK = { watched: 4, dropped: 3, to_watch: 2, past: 1 };
+    // keep'e diğerlerinin izleme bilgilerini aktarır, diğerlerini siler
+    function mergeDuplicatesInto(keepId, opts) {
+      opts = opts || {};
+      const keep = movies.find(m => m.id === keepId);
+      if (!keep) return;
+      const others = movies.filter(m => m.id !== keepId && m.imdbId === keep.imdbId);
+      if (!others.length) return;
+      if (!confirm(`"${keep.title}" kalacak; ${others.map(o => '"' + o.title + '"').join(', ')} silinecek.\n\nPuan, not, izleme tarihi ve favori bilgileri kalan kayda aktarılır. Devam edilsin mi?`)) return;
+      others.forEach(o => {
+        if ((STATUS_RANK[o.status] || 0) > (STATUS_RANK[keep.status] || 0)) {
+          keep.status = o.status;
+          if (o.droppedTime) keep.droppedTime = o.droppedTime;
+        }
+        if (Number(o.rating) > Number(keep.rating || 0)) keep.rating = o.rating;
+        if (o.watchedAt && (!keep.watchedAt || o.watchedAt < keep.watchedAt)) keep.watchedAt = o.watchedAt;
+        if (o.favorite) keep.favorite = true;
+        if (o.pinned) keep.pinned = true;
+        const notes = [keep.userNote, o.userNote].map(x => String(x || '').trim()).filter(Boolean);
+        keep.userNote = Array.from(new Set(notes)).join('\n');
+        (o.tags || []).forEach(t => { if (!(keep.tags || []).includes(t)) keep.tags = (keep.tags || []).concat(t); });
+        addTombstone(o);
+        try { const pc = getPosterCache(); if (pc[String(o.id)]) { delete pc[String(o.id)]; safeSetStorage(POSTER_CACHE_KEY, JSON.stringify(pc), false); } } catch (e) {}
+      });
+      const gone = new Set(others.map(o => o.id));
+      movies = movies.filter(m => !gone.has(m.id));
+      keep.ts = Date.now() + 1;
+      saveData();
+      renderApp();
+      showDuplicates();
+      showToast('🔁 Birleştirildi: ' + keep.title);
+      // İki kayıttan birinin konusu yanlış olabilir: doğru konuyu yeniden al
+      if (!opts.keepDesc) fillDescFromTmdb(keep);
+    }
+    function showDuplicates() {
+      const box = document.getElementById('dupes-box');
+      if (!box) return;
+      updateDuplicateButton();
+      const groups = findDuplicateGroups();
+      box.innerHTML = '';
+      box.classList.remove('hidden');
+      if (!groups.length) { box.textContent = 'İki kez eklenmiş yapım yok 👍'; return; }
+      const head = document.createElement('p');
+      head.className = 'text-slate-400 pb-1';
+      head.textContent = 'Aynı IMDb kaydına bağlı yapımlar. Hangi adla kalmasını istiyorsan onun düğmesine bas; diğeri silinir, puan ve notları kalan kayda aktarılır:';
+      box.appendChild(head);
+      const label = { watched: 'izlendi', dropped: 'yarım', to_watch: 'izlenecek', past: 'daha önce' };
+      groups.forEach(g => {
+        const wrap = document.createElement('div');
+        wrap.className = 'rounded-lg border border-slate-800 p-2 space-y-1';
+        const t = document.createElement('p');
+        t.className = 'text-slate-300 font-bold';
+        t.textContent = g.map(m => m.title).join('  =  ');
+        wrap.appendChild(t);
+        g.forEach(m => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'block w-full text-left px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200';
+          b.textContent = '✓ "' + m.title + '" kalsın (' + (label[m.status] || m.status) + (m.rating ? ', ⭐' + m.rating : '') + ')';
+          b.onclick = () => mergeDuplicatesInto(m.id);
+          wrap.appendChild(b);
+        });
+        box.appendChild(wrap);
       });
     }
 
@@ -2980,6 +3081,9 @@
           if (titleChanged || idChanged) autoFillMeta(item, keepOnRename, !!idInput);
           if (wantDesc) fillDescFromTmdb(item);
           showToast('✏️ "' + title + '" güncellendi');
+          // Yapıştırılan IMDb linki listedeki başka bir kayda aitse: ikisi aynı yapım, birleştirmeyi öner
+          const twin = idInput && movies.find(m => m.id !== item.id && m.imdbId === idInput);
+          if (twin) setTimeout(() => mergeDuplicatesInto(item.id, { keepDesc: !!desc && desc !== oldDesc }), 300);
           return;
         }
       }
@@ -3028,6 +3132,7 @@
     }
 
     function openStatsModal() {
+      try { updateDuplicateButton(); } catch (e) {}
       const total = movies.filter(m => m.status !== 'past').length;
       const watchedList = movies.filter(m => m.status === 'watched');
       const watched = watchedList.length;
