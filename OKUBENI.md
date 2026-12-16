@@ -43,3 +43,8 @@ Bir yapımın detayını açınca en altta "Listende Olmayan Benzer Yapımlar" �
 
 Adresi, anahtarları veya eşitleme kodunu hiçbir dosyaya yazma, kimseyle paylaşma.
 Bir cihazı başkasına verirsen önce Ayarlar > "Anahtarları Sil".
+
+## v56
+- Oyuncu listesi bulunamayan küçük yapımlarda (TMDB/TVmaze/Wikidata'da yoksa) OMDb'deki başrol oyuncularının adları gösterilir (fotoğrafsız, baş harfli).
+- Daha önce "oyuncu yok" diye önbelleğe alınmış yapımlar bir kez daha denenir.
+- Oyuncu fotoğrafları: TMDB numarası kayıtlı olmayan yapımlar IMDb numarasıyla TMDB'de bulunur; fotoğrafı eksik oyuncular için TMDB'de aynı isimde tek bir oyuncu varsa onun fotoğrafı kullanılır. Eski (fotoğrafsız) önbellekler bir kez yenilenir.

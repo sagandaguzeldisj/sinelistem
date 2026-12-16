@@ -1780,7 +1780,11 @@
       showModalPoster(startPoster, item.title);
       renderModalCast([]);
       const cached = getPosterCache()[String(item.id)];
-      if (cached && cached.castFetched) {
+      // Boş oyuncu listesi eski sürümde önbelleğe alındıysa yeni kaynaklarla bir kez daha dene
+      // Önbellek eski yöntemle (fotoğrafsız ya da boş) doldurulduysa yeni kaynaklarla bir kez daha dene
+      const cachedCast = (cached && cached.cast) || [];
+      const cacheOk = cached && cached.castFetched && (cached.castV === 3 || (cachedCast.length && cachedCast.every(c => c && c.img)));
+      if (cacheOk) {
         if (selectedMovieId === item.id) {
           if (!startPoster && cached.poster) showModalPoster(cached.poster, item.title);
           renderModalCast(cached.cast || []);
@@ -1793,9 +1797,17 @@
         // Her şey IMDb numarasıyla birebir eşleştirilir; isimle tahmin yapılmaz.
         if (item.imdbId && !posterUrl && item.type !== 'Dizi') posterUrl = await findPosterByImdb(item);
         // Oyuncular: önce TMDB (yapımın kendi TMDB kaydı), olmazsa eski kaynaklar
-        if (item.tmdbId && getTmdbKey()) {
-          const kind = item.tmdbType === 'tv' ? 'tv' : 'movie';
-          const cr = await tmdbGet('/' + kind + '/' + Number(item.tmdbId) + (kind === 'tv' ? '/aggregate_credits' : '/credits'), { language: 'tr-TR' }).catch(() => null);
+        let tmdbId = item.tmdbId, tmdbType = item.tmdbType;
+        // TMDB numarası kayıtlı değilse IMDb numarasıyla birebir bul (isimle tahmin yok)
+        if (!tmdbId && item.imdbId && getTmdbKey()) {
+          const f = await tmdbGet('/find/' + encodeURIComponent(item.imdbId), { external_source: 'imdb_id' }).catch(() => null);
+          const tv = f && f.tv_results && f.tv_results[0], mv = f && f.movie_results && f.movie_results[0];
+          const hit = item.type === 'Dizi' ? (tv || mv) : (mv || tv);
+          if (hit && hit.id) { tmdbId = hit.id; tmdbType = hit === tv ? 'tv' : 'movie'; }
+        }
+        if (tmdbId && getTmdbKey()) {
+          const kind = tmdbType === 'tv' ? 'tv' : 'movie';
+          const cr = await tmdbGet('/' + kind + '/' + Number(tmdbId) + (kind === 'tv' ? '/aggregate_credits' : '/credits'), { language: 'tr-TR' }).catch(() => null);
           const seen = new Set();
           cast = ((cr && cr.cast) || []).map(c => ({ name: c && c.name, img: (c && c.profile_path) ? 'https://image.tmdb.org/t/p/w185' + c.profile_path : '' }))
             .filter(c => c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 6);
@@ -1817,9 +1829,26 @@
             const qid = await wikidataQidByImdb(item.imdbId);
             if (qid) cast = await fetchWikidataCast(qid);
           }
+          // Son çare: OMDb'deki başrol oyuncularının adları (fotoğrafsız). Küçük yapımlar TMDB'de yoksa bile IMDb'de vardır.
+          if (!cast.length && getOmdbKey()) {
+            const om = await omdbById(item.imdbId).catch(() => null);
+            if (om && om.Actors && om.Actors !== 'N/A') {
+              cast = String(om.Actors).split(',').map(n => ({ name: n.trim(), img: '' })).filter(c => c.name).slice(0, 6);
+            }
+          }
+        }
+        // Fotoğrafı eksik oyuncular: TMDB'de aynı isimde TEK bir oyuncu varsa onun fotoğrafını kullan
+        if (cast.length && getTmdbKey()) {
+          await Promise.all(cast.map(async c => {
+            if (c.img || !c.name) return;
+            const r = await tmdbGet('/search/person', { query: c.name }).catch(() => null);
+            const norm = x => String(x || '').trim().toLocaleLowerCase('en');
+            const same = ((r && r.results) || []).filter(p => norm(p.name) === norm(c.name));
+            if (same.length === 1 && same[0].profile_path) c.img = 'https://image.tmdb.org/t/p/w185' + same[0].profile_path;
+          }));
         }
       } catch (e) {}
-      setPosterCache(item.id, { poster: (posterUrl && posterUrl !== item.poster) ? posterUrl : '', cast: cast, castFetched: true });
+      setPosterCache(item.id, { poster: (posterUrl && posterUrl !== item.poster) ? posterUrl : '', cast: cast, castFetched: true, castV: 3 });
       if (selectedMovieId === item.id) {
         if (posterUrl && posterUrl !== startPoster) showModalPoster(posterUrl, item.title);
         renderModalCast(cast);
