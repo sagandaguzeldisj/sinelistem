@@ -1,10 +1,10 @@
-const CACHE_NAME = 'sinelistem-v54';
+const CACHE_NAME = 'sinelistem-v55';
 const ASSETS = [
   './',
   './index.html',
   './app.css',
-  './data.js',
   './app.js',
+  './data.js',
   './fx.js',
   './manifest.json',
   './icon-512.png',
@@ -51,6 +51,6 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
       }
       return response;
-    }).catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html')))
+    }).catch(() => caches.match(event.request).then(cached => cached || Response.error()))
   );
 });

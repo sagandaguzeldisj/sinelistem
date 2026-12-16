@@ -3,13 +3,21 @@
 ## Dosyalar
 - `index.html` — sayfa
 - `app.js` — uygulama kodu
-- `data.js` — başlangıç listesi ve "daha önce izlediklerim"
+- `data.js` — eski başlangıç listesi. Artık sayfayla birlikte yüklenmez; yalnızca eski düzendeki bir listeyi yeni düzene bir kez çevirmek için gerektiğinde açılır. Depoda kalsın.
 - `fx.js` — efektler
 - `app.css` — görünüm (derlenmiş Tailwind + kendi stiller)
 - `sw.js`, `manifest.json`, `icon-*` — telefona kurulum ve internetsiz çalışma
 - `supabase-kurulum.sql` — bulut eşitleme kurulumu (GitHub'da durması bir şey yapmaz; Supabase'de çalıştırılır)
 
 `tailwind.js` artık kullanılmıyor; depodan silebilirsin.
+
+## v55: yeni veri düzeni (otomatik)
+- Her yapım artık kendi tam kaydıyla ve kalıcı bir kimlikle saklanır. Liste kodun içinde değil, senin verinde durur.
+- Bir cihazda v55 ilk açıldığında listen kendiliğinden yeni düzene çevrilir; hiçbir bilgin değişmez.
+  İki cihaz aynı kimlikleri üretir, eşitleme birbirini tanır.
+- Yeni biri siteyi açarsa boş listeyle başlar.
+- Ayarlar > "Konu, Afiş ve Oyuncuları TMDB'den Yenile": önce rapor gösterir, "Uygula"ya basmadan bir şey değişmez.
+  Yıl, ad, durum, puan, not ve tarihlere dokunmaz; önce yedek indirir; "geri al" düğmesi vardır.
 
 ## v38 güncellemesi (bir kez)
 1. Bu klasördeki dosyaları GitHub'a tek seferde yükle (eskilerin üzerine yaz), `tailwind.js`'i sil.

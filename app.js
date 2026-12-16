@@ -2,6 +2,71 @@
 
 
     const STORAGE_KEY = 'sinelistem_data_v5';
+    // --- VERİ DÜZENİ ---
+    // Düzen 3: her yapım kendi tam kaydıyla saklanır ve "uid" adlı kalıcı kimlikle eşitlenir.
+    // Koddaki hazır liste (data.js) yalnızca eski düzendeki kayıtları bir kez dönüştürmek için,
+    // gerektiği an yüklenir; yeni kullanıcı boş listeyle başlar.
+    const SCHEMA_KEY = 'sinelistem_schema';
+    const LEGACY = { initial: [], past: [], loaded: false };
+    function isV3() { try { return localStorage.getItem(SCHEMA_KEY) === '3'; } catch (e) { return false; } }
+    function markV3() { try { localStorage.setItem(SCHEMA_KEY, '3'); } catch (e) {} }
+    let legacyLoading = null;
+    function ensureLegacyData() {
+      if (LEGACY.loaded) return Promise.resolve();
+      if (typeof INITIAL_MOVIES !== 'undefined' && Array.isArray(INITIAL_MOVIES) && INITIAL_MOVIES.length >= 100) {
+        LEGACY.initial = INITIAL_MOVIES; LEGACY.past = (typeof PAST_MOVIES !== 'undefined') ? PAST_MOVIES : []; LEGACY.loaded = true;
+        rebuildLegacySets();
+        return Promise.resolve();
+      }
+      if (!legacyLoading) {
+        legacyLoading = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'data.js';
+          sc.onload = () => {
+            // Ağ yokken yerine başka bir sayfa gelmiş olabilir: gerçek liste yoksa dönüşüm yapılmaz
+            if (typeof INITIAL_MOVIES === 'undefined' || !Array.isArray(INITIAL_MOVIES) || INITIAL_MOVIES.length < 100) {
+              legacyLoading = null;
+              reject(new Error('Eski liste dosyası (data.js) yüklenemedi'));
+              return;
+            }
+            LEGACY.initial = INITIAL_MOVIES;
+            LEGACY.past = (typeof PAST_MOVIES !== 'undefined') ? PAST_MOVIES : [];
+            LEGACY.loaded = true;
+            rebuildLegacySets();
+            resolve();
+          };
+          sc.onerror = () => { legacyLoading = null; reject(new Error('Eski liste dosyası (data.js) yüklenemedi')); };
+          document.head.appendChild(sc);
+        });
+      }
+      return legacyLoading;
+    }
+    function hasLegacyStorage() {
+      try { return ['sinelistem_data_v5', 'sinelistem_data_v4', 'sinelistem_data_v3', 'sinelistem_data_v2', 'sinelistem_data'].some(k => localStorage.getItem(k)); } catch (e) { return false; }
+    }
+    // Yeni yapımlar için kalıcı kimlik
+    function newUid() {
+      try { if (crypto && crypto.randomUUID) return 'u' + crypto.randomUUID().replace(/-/g, '').slice(0, 16); } catch (e) {}
+      return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+    // Eski düzendeki kayıttan, her cihazda aynı çıkan kimlik
+    function legacyMovieKey(m) { return String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase(); }
+    function hashKey(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+      return h.toString(36);
+    }
+    function legacyUid(m) {
+      const id = Number(m.id);
+      if (LEGACY.initial.some(d => d.id === id) || LEGACY.past.some(d => d.id === id)) return 'd' + id;
+      return 'c' + hashKey(legacyMovieKey(m));
+    }
+    function legacyKeyToUid(k) {
+      const local = movies.find(x => x.uid && legacyMovieKey(x) === k);
+      if (local) return local.uid;
+      const d = LEGACY.initial.concat(LEGACY.past).find(x => legacyMovieKey(x) === k);
+      return d ? 'd' + d.id : 'c' + hashKey(k);
+    }
     let movies = [];
     let currentStatusTab = 'to_watch'; // 'to_watch', 'watched', 'dropped', 'favorites'
     let currentFormatFilter = 'all';  // 'all', 'Film', 'Dizi', 'Belgesel'
@@ -33,8 +98,19 @@
       } catch (e) {}
       try { setTheme(localStorage.getItem(THEME_KEY) || 'navy', true); } catch (e) { setTheme('navy', true); }
       updateViewModeUI();
-      loadData();
-      seedPastMovies();
+      bootData().then(() => {
+        renderCustomTags();
+        renderApp();
+        updateBadgeCounts();
+        syncNow();
+      }).catch(e => {
+        console.error(e);
+        movies = [];
+        renderApp();
+        const st = document.getElementById('sync-status');
+        showToast('⚠️ Listen bu açılışta yüklenemedi (' + e.message + '). Verin yerinde duruyor; internete bağlanıp sayfayı yenile.');
+        if (st) st.textContent = 'Liste yüklenemedi; eşitleme durduruldu.';
+      });
       renderCustomTags();
       renderApp();
       updateBadgeCounts();
@@ -58,9 +134,110 @@
       }, 15000);
     }
 
+    // Açılışta veriyi yükler: düzen 3 ise doğrudan, eski düzense bir kez dönüştürerek
+    let bootDone = false;
+    let bootPromise = null;
+    async function bootData() {
+      if (isV3()) {
+        loadDataV3();
+      } else if (hasLegacyStorage()) {
+        await ensureLegacyData();
+        loadData();
+        seedPastMovies();
+        try {
+          const n = await repairMetaYears();
+          if (n) { trackChanges(); showToast('🛠️ ' + n + ' yapımın yanlış bilgisi düzeltildi'); }
+        } catch (e) {}
+        convertToV3();
+      } else {
+        // Yeni kullanıcı: boş liste
+        movies = [];
+        markV3();
+        rebuildLegacySets();
+        initSigs();
+      }
+      bootDone = true;
+    }
+    function loadDataV3() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { list = []; }
+      if (!Array.isArray(list)) list = [];
+      movies = list.filter(m => sanitizeItem(m));
+      // aynı kimlikte iki kayıt kalmasın (en yenisi kalır)
+      const byUid = new Map();
+      movies.forEach(m => {
+        if (!m.uid) m.uid = newUid();
+        const prev = byUid.get(m.uid);
+        if (!prev || (m.ts || 0) > (prev.ts || 0)) byUid.set(m.uid, m);
+      });
+      movies = Array.from(byUid.values());
+      const seen = new Set();
+      movies.forEach(m => { if (!Number.isFinite(Number(m.id)) || seen.has(Number(m.id))) m.id = nextCustomId(); m.id = Number(m.id); seen.add(m.id); });
+      rebuildLegacySets();
+      normalizeAllTags();
+      initSigs();
+    }
+    // Eski düzenden düzen 3'e (bir kez, her cihazda aynı kimliklerle)
+    function convertToV3() {
+      movies.forEach(m => { if (!m.uid) m.uid = legacyUid(m); if (!m.ts) m.ts = 1; });
+      const byUid = new Map();
+      movies.forEach(m => { const prev = byUid.get(m.uid); if (!prev || (m.ts || 0) > (prev.ts || 0)) byUid.set(m.uid, m); });
+      movies = Array.from(byUid.values());
+      const tombs = new Map();
+      getTombs().forEach(t => { if (!t || !t.k) return; const u = String(t.k).indexOf('|') >= 0 ? legacyKeyToUid(t.k) : t.k; if (!tombs.has(u) || tombs.get(u) < t.ts) tombs.set(u, t.ts); });
+      // Eski sürümlerde silinen başlangıç yapımlarının silme kaydı yoktu (listede olmamalarıyla belliydi).
+      // Diğer cihazlarda geri gelmesinler diye açık silme kaydı bırak (en eski damgayla: sonradan
+      // bilerek eklenen ya da değiştirilen kayıt her zaman kazanır).
+      const have = new Set(movies.map(m => m.uid));
+      LEGACY.initial.forEach(d => { const u = 'd' + d.id; if (!have.has(u) && !tombs.has(u)) tombs.set(u, 2); });
+      if (!safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true)) {
+        throw new Error('Cihazda yer kalmadı; liste yeni düzene çevrilemedi');
+      }
+      setTombs(Array.from(tombs, ([k, ts]) => ({ k, ts })));
+      markV3();
+      rebuildLegacySets();
+      initSigs();
+      lastPushedBody = null;
+    }
+    // Eski düzendeki bir eşitleme / geçmiş kaydını düzen 3'e çevirir (data.js yüklü olmalı)
+    // untouched: 'all' (eşitleme: yeni cihaz da tam liste alsın), 'existing' (yalnızca bu cihazda duranlar),
+    // 'none' (yalnızca o kayıtta dokunulmuş olanlar: aktarım kodu / yedek)
+    function legacyDocToV3(doc, untouched) {
+      untouched = untouched || 'all';
+      const out = { sinelistem: 3, items: [], custom: [], tombs: [] };
+      const docTombs = new Map((doc.tombs || []).filter(t => t && t.k).map(t => [String(t.k), t.ts || 0]));
+      const localUids = new Set(movies.map(m => m.uid).filter(Boolean));
+      // Eski kayıtta yalnızca dokunulmuş başlangıç yapımları bulunur; dokunulmamışlar o cihazda
+      // başlangıç haliyle durur. Hepsini (en eski zaman damgasıyla) tam kayıt olarak çıkar.
+      const touched = new Map((doc.items || []).filter(u => u && typeof u === 'object').map(u => [u.id, u]));
+      LEGACY.initial.forEach(def => {
+        const isTouched = touched.has(def.id);
+        if (!isTouched && (untouched === 'none' || (untouched === 'existing' && !localUids.has('d' + def.id)))) return;
+        const u = touched.get(def.id) || { ts: 1 };
+        // o kayıtta silinmişse (silme kaydı kayıttan yeniyse) hiç çıkarma
+        const dk = docTombs.get(legacyMovieKey(Object.assign({}, def, u.title ? { title: u.title } : {}))) || docTombs.get(legacyMovieKey(def)) || docTombs.get('d' + def.id);
+        if (dk && dk >= (u.ts || 1)) return;
+        const m = JSON.parse(JSON.stringify(def));
+        ['status', 'rating', 'userNote', 'droppedTime', 'favorite', 'pinned', 'watchedAt', 'ts'].forEach(f => { if (f in u) m[f] = u[f]; });
+        DEFAULT_META_FIELDS.forEach(f => { if (f in u) m[f] = u[f]; });
+        if (!m.watchedAt) delete m.watchedAt;
+        if (!m.ts) m.ts = 1;
+        m.uid = 'd' + def.id;
+        out.custom.push(m);
+      });
+      (doc.custom || []).forEach(u => {
+        if (!u || typeof u !== 'object') return;
+        const c = JSON.parse(JSON.stringify(u));
+        if (!c.uid) c.uid = legacyUid(c);
+        out.custom.push(c);
+      });
+      (doc.tombs || []).forEach(t => { if (t && t.k) out.tombs.push({ k: String(t.k).indexOf('|') >= 0 ? legacyKeyToUid(t.k) : t.k, ts: t.ts }); });
+      return out;
+    }
+
     function loadData() {
       // Smart migration: Load user interactions (watched status, rating, notes, favorites)
-      movies = JSON.parse(JSON.stringify(INITIAL_MOVIES));
+      movies = JSON.parse(JSON.stringify(LEGACY.initial));
       const oldKeys = ['sinelistem_data_v5', 'sinelistem_data_v4', 'sinelistem_data_v3', 'sinelistem_data_v2', 'sinelistem_data'];
       let stored = null;
       for (const k of oldKeys) {
@@ -139,17 +316,17 @@
       normalizeAllTags();
       initSigs();
       saveData();
-      repairMetaYears().then(n => { if (n) { saveData(); renderApp(); showToast('🛠️ ' + n + ' yapımın yanlış bilgisi düzeltildi'); } }).catch(() => {});
     }
 
     // Toplu güncellemenin OMDb'den yanlış yazdığı yılları onarır (bir kez).
     // Başlangıç listesindeki yıl ile şimdiki yıl arasında büyük fark varsa ikinci bir kaynağa sorar;
     // ikinci kaynak başlangıçtaki yılı doğruluyorsa ona döner.
     async function repairMetaYears() {
+      if (isV3() || !LEGACY.loaded) return 0;
       const FLAG = 'sinelistem_year_fix_v1';
       const src = new Map();
-      INITIAL_MOVIES.forEach(d => src.set(d.id, d));
-      PAST_MOVIES.forEach(d => src.set(d.id, d));
+      LEGACY.initial.forEach(d => src.set(d.id, d));
+      LEGACY.past.forEach(d => src.set(d.id, d));
       let fixed = 0;
       // IMDb numarası elle düzeltilmiş ama afişi hâlâ eski (yanlış) yapımınki olanlar
       try {
@@ -275,6 +452,9 @@
     }
 
     function saveData() {
+      // Liste açılışta yüklenemediyse hiçbir şey yazma: yarım liste asıl kaydın üstüne yazılmasın
+      if (!bootDone) { showToast('Liste henüz yüklenmedi; internet bağlantını kontrol edip sayfayı yenile.'); return; }
+      if (isV3()) movies.forEach(m => { if (!m.uid) m.uid = newUid(); });
       normalizeAllTags();
       trackChanges();
       safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true);
@@ -587,10 +767,10 @@
           : '';
 
         if (viewMode === 'poster') {
-          const pUrl = getResolvedPoster(item);
+          const pUrl = getResolvedPoster(item, 400);
           if (!pUrl) prefetchGalleryPoster(item);
           const posterImg = pUrl
-            ? `<img src="${escapeHtml(pUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" onerror="this.style.display='none'">`
+            ? `<img src="${escapeHtml(pUrl)}" data-full="${escapeHtml(getResolvedPoster(item))}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" width="400" height="600" class="w-full h-full object-cover" onerror="if (this.dataset.full && this.src !== this.dataset.full) { this.src = this.dataset.full; } else { this.style.display = 'none'; }">`
             : `<div data-poster-fallback="${Number(item.id)}" class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950"><span class="text-2xl mb-1.5">${typePill}</span><span class="text-xs font-bold text-slate-200 line-clamp-3">${escapeHtml(item.title)}</span></div>`;
           html += `
             <div data-card="${Number(item.id)}" onclick="${cardClick}" ${enterDelay} class="group movie-card ${enterClass} ${selRing} relative rounded-2xl overflow-hidden aspect-[2/3] bg-slate-900 border border-slate-800 cursor-pointer shadow-md">
@@ -598,7 +778,7 @@
               <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/15 pointer-events-none"></div>
               <div class="absolute top-2 left-2 right-2 flex items-start justify-between gap-1">
                 ${imdbBadge || '<span></span>'}
-                <div class="bg-black/55 backdrop-blur-sm rounded-xl">${favBtnHtml}</div>
+                <div class="bg-black/60 rounded-xl">${favBtnHtml}</div>
               </div>
               <div class="absolute bottom-0 inset-x-0 p-2.5 space-y-1">
                 <div class="flex items-center gap-1 text-[10px] font-semibold text-slate-300">
@@ -761,7 +941,7 @@
         pick = pool[Math.floor(Math.random() * pool.length)];
         spotlightMovieId = pick.id;
       }
-      const pSpot = getResolvedPoster(pick);
+      const pSpot = getResolvedPoster(pick, 200);
       const posterHtml = pSpot
         ? `<img src="${escapeHtml(pSpot)}" alt="${escapeHtml(pick.title)}" class="w-14 h-20 sm:w-16 sm:h-24 rounded-xl object-cover border border-slate-700/80 shadow-md shrink-0">`
         : '';
@@ -898,7 +1078,6 @@
       const sig = custom.join('\u0001');
       if (tagKnownCache && tagKnownCustom === sig) return tagKnownCache;
       const known = new Map();
-      INITIAL_MOVIES.concat(PAST_MOVIES).forEach(m => (m.tags || []).forEach(t => known.set(t.toLocaleLowerCase('tr'), t)));
       MAIN_TAGS.forEach(t => known.set(t.toLocaleLowerCase('tr'), t));
       custom.forEach(t => known.set(t.toLocaleLowerCase('tr'), t));
       tagKnownCache = known; tagKnownCustom = sig;
@@ -1415,11 +1594,26 @@
         }
       } catch (e) {}
     }
-    function getResolvedPoster(item) {
+    function getResolvedPoster(item, width) {
       if (!item) return '';
-      if (item.poster) return item.poster;
-      const c = getPosterCache()[String(item.id)];
-      return (c && c.poster) ? c.poster : '';
+      const c = item.poster ? null : getPosterCache()[String(item.id)];
+      const url = item.poster || ((c && c.poster) ? c.poster : '');
+      return width ? posterAtWidth(url, width) : url;
+    }
+    // Afişin istenen genişlikteki küçük kopyası. IMDb'nin "_V1_.jpg" adresleri binlerce piksellik
+    // orijinal resimlerdir; galeride onlarcası aynı anda çözülünce bilgisayar kasar.
+    function posterAtWidth(url, width) {
+      url = String(url || '');
+      if (!url) return '';
+      const w = Math.max(92, Math.min(1000, Math.round(width)));
+      if (/m\.media-amazon\.com\/images\//.test(url)) {
+        return url.replace(/\._V1_[^/]*?\.(jpe?g|png)$/i, `._V1_QL75_UX${w}_.$1`);
+      }
+      if (/image\.tmdb\.org\/t\/p\//.test(url)) {
+        const size = w <= 92 ? 'w92' : w <= 154 ? 'w154' : w <= 185 ? 'w185' : w <= 342 ? 'w342' : w <= 500 ? 'w500' : 'w780';
+        return url.replace(/\/t\/p\/(original|w\d+)\//, `/t/p/${size}/`);
+      }
+      return url;
     }
     const galleryPosterInFlight = new Set();
     async function prefetchGalleryPoster(item) {
@@ -1437,7 +1631,9 @@
             img.src = posterUrl;
             img.alt = item.title || '';
             img.loading = 'lazy';
-            img.className = 'w-full h-full object-cover transition-transform duration-300 group-hover:scale-105';
+            img.className = 'w-full h-full object-cover';
+            img.decoding = 'async';
+            img.src = posterAtWidth(img.src, 400);
             fb.replaceWith(img);
           }
         }
@@ -1454,10 +1650,11 @@
         return;
       }
       img.classList.add('opacity-0');
-      img.onerror = () => wrap.classList.add('hidden');
+      const sized = posterAtWidth(url, 500);
+      img.onerror = () => { if (img.src !== url && sized !== url) { img.src = url; } else wrap.classList.add('hidden'); };
       img.onload = () => { wrap.classList.remove('hidden'); img.classList.remove('opacity-0'); };
       img.alt = title + ' afişi';
-      img.src = url;
+      img.src = sized;
       wrap.classList.remove('hidden');
     }
     function renderModalCast(cast) {
@@ -1595,7 +1792,15 @@
       try {
         // Her şey IMDb numarasıyla birebir eşleştirilir; isimle tahmin yapılmaz.
         if (item.imdbId && !posterUrl && item.type !== 'Dizi') posterUrl = await findPosterByImdb(item);
-        if (item.imdbId) {
+        // Oyuncular: önce TMDB (yapımın kendi TMDB kaydı), olmazsa eski kaynaklar
+        if (item.tmdbId && getTmdbKey()) {
+          const kind = item.tmdbType === 'tv' ? 'tv' : 'movie';
+          const cr = await tmdbGet('/' + kind + '/' + Number(item.tmdbId) + (kind === 'tv' ? '/aggregate_credits' : '/credits'), { language: 'tr-TR' }).catch(() => null);
+          const seen = new Set();
+          cast = ((cr && cr.cast) || []).map(c => ({ name: c && c.name, img: (c && c.profile_path) ? 'https://image.tmdb.org/t/p/w185' + c.profile_path : '' }))
+            .filter(c => c.name && !seen.has(c.name) && seen.add(c.name)).slice(0, 6);
+        }
+        if (item.imdbId && !cast.length) {
           if (item.type === 'Dizi') {
             const show = await tvmazeByImdb(item.imdbId, item.tvmazeId);
             if (show && show.id) {
@@ -2314,6 +2519,187 @@
       });
     }
 
+    // --- BİLGİLERİ TMDB'DEN YENİLE (Türkçe konu, afiş, oyuncular) ---
+    // Önce tarar ve rapor gösterir; sen onaylamadan hiçbir şey değişmez. Yıl, ad, durum, puan,
+    // not, izleme tarihi ve etiketlere dokunmaz. Uygulamadan önce yedek alır; geri alınabilir.
+    const TMDB_MIG_BACKUP_KEY = 'sinelistem_pre_tmdb_backup';
+    let tmdbMig = null;
+    function migTitle(t) { return String(t || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); }
+    async function tmdbMatchItem(m) {
+      const wantTv = m.type === 'Dizi' || /sezon|bölüm/i.test(m.duration || '');
+      let hit = null, kind = null, how = '';
+      if (/^tt\d+$/.test(m.imdbId || '')) {
+        how = 'imdb';
+        const f = await tmdbGet('/find/' + m.imdbId, { external_source: 'imdb_id', language: 'tr-TR' });
+        const mv = ((f && f.movie_results) || [])[0], tv = ((f && f.tv_results) || [])[0];
+        if (wantTv) { hit = tv || mv; kind = tv ? 'tv' : (mv ? 'movie' : null); }
+        else { hit = mv || tv; kind = mv ? 'movie' : (tv ? 'tv' : null); }
+      }
+      if (!hit) {
+        how = 'title';
+        const q = { query: migTitle(m.title), language: 'tr-TR' };
+        if (m.year) q[wantTv ? 'first_air_date_year' : 'year'] = Number(m.year);
+        const r = await tmdbGet('/search/' + (wantTv ? 'tv' : 'movie'), q);
+        hit = ((r && r.results) || [])[0] || null;
+        kind = wantTv ? 'tv' : 'movie';
+      }
+      if (!hit) return { m, state: 'notfound' };
+      const year = yearOf(hit.release_date || hit.first_air_date);
+      const typeOk = (kind === 'tv') === wantTv;
+      const yearOk = !m.year || !year || Math.abs(year - Number(m.year)) <= 2;
+      const name = hit.title || hit.name || '';
+      const titleOk = titleClose(migTitle(m.title), name) || titleClose(migTitle(m.title), hit.original_title || hit.original_name || '');
+      // IMDb numarasıyla birebir ve türü tutan: güvenli. Diğerleri senin onayını bekler.
+      const state = (how === 'imdb' && typeOk) ? 'ok' : 'check';
+      return { m, state, how, preselect: state === 'check' && typeOk && yearOk && titleOk, tmdbId: hit.id, kind, name, year,
+        overview: String(hit.overview || '').trim(), poster: hit.poster_path ? 'https://image.tmdb.org/t/p/w500' + hit.poster_path : '' };
+    }
+    async function tmdbMigrationScan() {
+      const st = document.getElementById('tmdb-mig-status');
+      const box = document.getElementById('tmdb-mig-report');
+      if (!getTmdbKey()) { st.textContent = 'Önce yukarıya TMDB anahtarını girip kaydet.'; return; }
+      if (tmdbMig && tmdbMig.running) return;
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      const queue = movies.slice();
+      const total = queue.length;
+      tmdbMig = { running: true, rows: [] };
+      let done = 0, failed = 0;
+      st.textContent = 'TMDB\'de aranıyor... 0/' + total;
+      const worker = async () => {
+        while (queue.length) {
+          const m = queue.shift();
+          try { tmdbMig.rows.push(await tmdbMatchItem(m)); }
+          catch (e) { failed++; tmdbMig.rows.push({ m, state: 'error', msg: e.message }); }
+          done++;
+          if (done % 5 === 0 || done === total) st.textContent = 'TMDB\'de aranıyor... ' + done + '/' + total;
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      tmdbMig.running = false;
+      if (failed > total / 2) { st.textContent = '⛔ TMDB\'ye ulaşılamadı ya da anahtar geçersiz. Hiçbir şey değiştirilmedi.'; return; }
+      st.textContent = 'Tarama bitti. Aşağıdaki raporu kontrol et; "Uygula"ya basmadan hiçbir şey değişmez.';
+      renderTmdbMigReport();
+    }
+    function renderTmdbMigReport() {
+      const box = document.getElementById('tmdb-mig-report');
+      if (!box || !tmdbMig) return;
+      const rows = tmdbMig.rows;
+      const ok = rows.filter(r => r.state === 'ok'), check = rows.filter(r => r.state === 'check'), miss = rows.filter(r => r.state === 'notfound' || r.state === 'error');
+      const withTr = rows.filter(r => (r.state === 'ok' || r.state === 'check') && r.overview).length;
+      box.innerHTML = '';
+      box.classList.remove('hidden');
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+      box.appendChild(el('p', 'text-emerald-300 font-bold', '✅ ' + ok.length + ' yapım IMDb numarasıyla birebir eşleşti.'));
+      if (check.length) box.appendChild(el('p', 'text-amber-300 font-bold', '❓ ' + check.length + ' yapımı kontrol et (aşağıda, işaretlediklerin güncellenir).'));
+      if (miss.length) box.appendChild(el('p', 'text-slate-400 font-bold', '➖ ' + miss.length + ' yapım TMDB\'de bulunamadı; olduğu gibi kalacak.'));
+      box.appendChild(el('p', 'text-slate-400', withTr + ' tanesinin TMDB\'de Türkçe konusu var. Türkçe konusu olmayanlarda mevcut konu kalır.'));
+      const opt = (id, label) => { const l = el('label', 'flex items-center gap-2 text-slate-200 font-semibold'); const c = document.createElement('input'); c.type = 'checkbox'; c.id = id; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(label)); return l; };
+      box.appendChild(opt('tmdb-mig-desc', 'Konuları TMDB\'nin Türkçe konusuyla değiştir'));
+      box.appendChild(opt('tmdb-mig-poster', 'Afişleri TMDB\'den al'));
+      box.appendChild(el('p', 'text-slate-500', 'Yıl, ad, durum, puan, not, izleme tarihi ve etiketlerine dokunulmaz. Oyuncular yapımın TMDB kaydından gelir.'));
+      // Örnek konu değişiklikleri
+      const samples = ok.filter(r => r.overview && r.overview !== r.m.desc).slice(0, 3);
+      if (samples.length) {
+        box.appendChild(el('p', 'text-slate-300 font-bold pt-1', 'Örnek konu değişiklikleri:'));
+        samples.forEach(r => {
+          const d = el('div', 'rounded-lg border border-slate-800 p-2 space-y-0.5');
+          d.appendChild(el('p', 'text-slate-200 font-bold', r.m.title));
+          d.appendChild(el('p', 'text-slate-500', 'Şimdiki: ' + String(r.m.desc || '—').slice(0, 140) + (String(r.m.desc || '').length > 140 ? '…' : '')));
+          d.appendChild(el('p', 'text-emerald-200', 'TMDB: ' + r.overview.slice(0, 140) + (r.overview.length > 140 ? '…' : '')));
+          box.appendChild(d);
+        });
+      }
+      if (check.length) {
+        box.appendChild(el('p', 'text-amber-300 font-bold pt-1', 'Kontrol etmen gerekenler:'));
+        check.forEach(r => {
+          const l = el('label', 'flex items-start gap-2 rounded-lg border border-slate-800 p-2');
+          const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.uid = r.m.uid; c.className = 'tmdb-mig-pick mt-0.5'; c.checked = !!r.preselect;
+          const t = el('div', 'min-w-0');
+          t.appendChild(el('p', 'text-slate-200 font-semibold', 'Listende: ' + r.m.title + (r.m.year ? ' (' + r.m.year + ')' : '') + ' · ' + r.m.type));
+          t.appendChild(el('p', 'text-slate-400', 'TMDB: ' + r.name + (r.year ? ' (' + r.year + ')' : '') + ' · ' + (r.kind === 'tv' ? 'Dizi' : 'Film') + (r.how === 'title' ? ' · adıyla bulundu' : ' · türü farklı')));
+          l.appendChild(c); l.appendChild(t);
+          box.appendChild(l);
+        });
+      }
+      if (miss.length) box.appendChild(el('p', 'text-slate-500 pt-1', 'Bulunamayanlar: ' + miss.map(r => r.m.title).join(', ')));
+      const bar = el('div', 'flex gap-2 pt-2');
+      const go = el('button', 'flex-1 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold', 'Uygula');
+      go.type = 'button'; go.onclick = tmdbMigrationApply;
+      const no = el('button', 'flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold', 'Vazgeç');
+      no.type = 'button'; no.onclick = () => { box.classList.add('hidden'); box.innerHTML = ''; tmdbMig = null; document.getElementById('tmdb-mig-status').textContent = 'Vazgeçildi, hiçbir şey değişmedi.'; };
+      bar.appendChild(go); bar.appendChild(no);
+      box.appendChild(bar);
+    }
+    function tmdbMigrationApply() {
+      if (!tmdbMig) return;
+      const useDesc = !!(document.getElementById('tmdb-mig-desc') || {}).checked;
+      const usePoster = !!(document.getElementById('tmdb-mig-poster') || {}).checked;
+      const picked = new Set(Array.from(document.querySelectorAll('.tmdb-mig-pick')).filter(c => c.checked).map(c => c.dataset.uid));
+      const accepted = tmdbMig.rows.filter(r => r.state === 'ok' || (r.state === 'check' && picked.has(r.m.uid)));
+      if (!accepted.length) { document.getElementById('tmdb-mig-status').textContent = 'Uygulanacak yapım seçilmedi.'; return; }
+      // Yedek: hem dosya olarak hem bu cihazda (geri al için)
+      try { exportData(); } catch (e) {}
+      const backup = [];
+      accepted.forEach(r => {
+        const m = movies.find(x => x.uid === r.m.uid);
+        if (!m) return;
+        backup.push({ uid: m.uid, desc: m.desc, poster: m.poster, tmdbId: m.tmdbId || null, tmdbType: m.tmdbType || null,
+          newDesc: (useDesc && r.overview) ? r.overview : m.desc, newPoster: (usePoster && r.poster) ? r.poster : m.poster });
+      });
+      if (!safeSetStorage(TMDB_MIG_BACKUP_KEY, JSON.stringify({ at: Date.now(), items: backup }), true)) {
+        document.getElementById('tmdb-mig-status').textContent = '⛔ Geri alma yedeği kaydedilemedi (cihazda yer yok). Hiçbir şey değiştirilmedi.';
+        return;
+      }
+      let n = 0;
+      accepted.forEach(r => {
+        const m = movies.find(x => x.uid === r.m.uid);
+        if (!m) return;
+        m.tmdbId = r.tmdbId;
+        m.tmdbType = r.kind;
+        if (useDesc && r.overview) m.desc = r.overview;
+        if (usePoster && r.poster) m.poster = r.poster;
+        n++;
+      });
+      // Eski kaynaklardan önbelleğe alınmış oyuncular yerine TMDB'dekiler gelsin
+      try { localStorage.removeItem(POSTER_CACHE_KEY); } catch (e) {}
+      saveData();
+      renderApp();
+      tmdbMig = null;
+      const box = document.getElementById('tmdb-mig-report');
+      box.innerHTML = '';
+      box.classList.add('hidden');
+      document.getElementById('tmdb-mig-status').textContent = '✅ ' + n + ' yapımın bilgileri TMDB\'den yenilendi. Yedek dosyası indirildi.';
+      updateTmdbUndoButton();
+    }
+    function updateTmdbUndoButton() {
+      const b = document.getElementById('tmdb-mig-undo');
+      if (!b) return;
+      let has = false;
+      try { has = !!localStorage.getItem(TMDB_MIG_BACKUP_KEY); } catch (e) {}
+      b.classList.toggle('hidden', !has);
+    }
+    function tmdbMigrationUndo() {
+      let bk = null;
+      try { bk = JSON.parse(localStorage.getItem(TMDB_MIG_BACKUP_KEY) || 'null'); } catch (e) {}
+      if (!bk || !Array.isArray(bk.items)) return;
+      if (!confirm('TMDB yenilemesinden önceki konu ve afişlere dönülsün mü? (Durum, puan ve notların etkilenmez.)')) return;
+      const by = new Map(bk.items.map(x => [x.uid, x]));
+      movies.forEach(m => {
+        const b = by.get(m.uid);
+        if (!b) return;
+        // Yenilemeden sonra elle değiştirdiğin konu / afiş korunur
+        if (!('newDesc' in b) || m.desc === b.newDesc) m.desc = b.desc;
+        if (!('newPoster' in b) || m.poster === b.newPoster) m.poster = b.poster;
+        if (b.tmdbId) { m.tmdbId = b.tmdbId; m.tmdbType = b.tmdbType; } else { delete m.tmdbId; delete m.tmdbType; }
+      });
+      try { localStorage.removeItem(TMDB_MIG_BACKUP_KEY); localStorage.removeItem(POSTER_CACHE_KEY); } catch (e) {}
+      saveData();
+      renderApp();
+      document.getElementById('tmdb-mig-status').textContent = '↩️ Eski konu ve afişlere dönüldü.';
+      updateTmdbUndoButton();
+    }
+
     // --- İKİ KEZ EKLENENLER ---
     // Aynı IMDb numarasına sahip kayıtlar aynı yapımdır (biri Türkçe, biri İngilizce adla eklenmiş olabilir)
     function findDuplicateGroups() {
@@ -2626,7 +3012,7 @@
         const isDoc = ((tr && tr.genres) || []).some(g => g && g.id === 99);
         const type = isDoc ? 'Belgesel' : (isTv ? 'Dizi' : 'Film');
         const title = (rec.lang === 'tr' && rec.orig) ? rec.orig : rec.title;
-        if (movies.some(m => movieKey(m) === movieKey({ title: title, type: type }))) {
+        if (movies.some(m => legacyMovieKey(m) === legacyMovieKey({ title: title, type: type }))) {
           btn.textContent = '✓ Listende';
           showToast('Bu yapım zaten listende');
           return;
@@ -2838,7 +3224,7 @@
         document.getElementById('new-imdbid').value = d.imdbId ? 'https://www.imdb.com/title/' + d.imdbId + '/' : '';
         document.getElementById('new-genre').value = d.tags.join(', ');
         document.getElementById('new-desc').value = d.desc;
-        addPick = { key: key, title: d.title, imdbId: d.imdbId, poster: d.poster };
+        addPick = { key: key, title: d.title, imdbId: d.imdbId, poster: d.poster, tmdbId: it.src === 'tmdb' ? Number(it.id) : null, tmdbType: it.kind === 'tv' ? 'tv' : 'movie' };
         pImg.src = d.poster || it.poster || '';
         pText.textContent = '✓ ' + d.title + (d.year ? ' (' + d.year + ')' : '') + ' seçildi';
         const dup = (d.imdbId && movies.find(m => m.imdbId === d.imdbId)) || (isInMyList({ title: d.title, orig: it.orig, year: d.year }) ? { title: d.title } : null);
@@ -3035,8 +3421,8 @@
       const tags = splitGenreToTags(genre);
       if (type === 'Belgesel' && !tags.includes('Belgesel')) tags.push('Belgesel');
 
-      const dupKey = movieKey({ type, title });
-      const dup = movies.find(m => m.id !== editingMovieId && movieKey(m) === dupKey);
+      const dupKey = legacyMovieKey({ type, title });
+      const dup = movies.find(m => m.id !== editingMovieId && legacyMovieKey(m) === dupKey);
       if (dup && !confirm(`Listede "${dup.title}" (${dup.type}) zaten var. Yine de kaydedilsin mi?`)) {
         return;
       }
@@ -3067,7 +3453,7 @@
             });
           }
           if (type === 'Belgesel' && !newTags.includes('Belgesel')) newTags.push('Belgesel');
-          if (titleChanged && !DEFAULT_IDS.has(item.id)) {
+          if (titleChanged && !isV3() && !DEFAULT_IDS.has(item.id)) {
             // Kendi eklediğin yapımın adı değişti: diğer cihazlardaki eski adlı kopya silinsin, yenisi gelsin
             addTombstone(item);
             item.ts = Date.now() + 1;
@@ -3130,6 +3516,7 @@
 
       if (idInput) newMovie.imdbId = idInput;
       if (addPick && addPick.poster && addPick.imdbId === idInput) newMovie.poster = addPick.poster;
+      if (addPick && addPick.tmdbId && addPick.imdbId === idInput) { newMovie.tmdbId = addPick.tmdbId; newMovie.tmdbType = addPick.tmdbType; }
       addPick = null;
       removeTombstone(newMovie);
       movies.unshift(newMovie); // Add to top
@@ -3154,7 +3541,7 @@
     }
 
     function openStatsModal() {
-      try { updateDuplicateButton(); } catch (e) {}
+      try { updateDuplicateButton(); updateTmdbUndoButton(); } catch (e) {}
       const total = movies.filter(m => m.status !== 'past').length;
       const watchedList = movies.filter(m => m.status === 'watched');
       const watched = watchedList.length;
@@ -3336,7 +3723,7 @@
       }
       const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
       resEl.innerHTML = shuffled.map(m => {
-        const wp = getResolvedPoster(m);
+        const wp = getResolvedPoster(m, 150);
         return `
         <div onclick="closeWizardModalDirect(); openDetailModal(${Number(m.id)})" class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-950/90 hover:bg-slate-800/80 border border-slate-800 cursor-pointer transition">
           ${wp ? `<img src="${escapeHtml(wp)}" alt="" class="w-12 h-16 rounded-xl object-cover shrink-0 border border-slate-700/70">` : `<div class="w-12 h-16 rounded-xl bg-slate-800 flex items-center justify-center shrink-0 text-lg">${m.type === 'Dizi' ? '📺' : '🎬'}</div>`}
@@ -3547,10 +3934,11 @@
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         try {
           let parsed = JSON.parse(e.target.result);
           if (Array.isArray(parsed)) parsed = parsed.filter(x => sanitizeItem(x));
+          parsed = await toV3Records(parsed);
           if (Array.isArray(parsed) && parsed.length) {
             const shouldMerge = confirm(
               'Yedek mevcut listenle BİRLEŞTİRİLSİN mi?\n\n' +
@@ -3571,6 +3959,7 @@
             } else {
               replaceAllMovies(parsed);
               normalizeCustomIds();
+              ensureUniqueIds();
               seedPastMovies();
               saveData();
               renderApp();
@@ -3594,15 +3983,16 @@
     const SYNC_DEFAULT = { url: '', key: '', code: '' };
     const SYNC_CFG_KEY = 'sinelistem_sync_cfg';
     const TOMB_KEY = 'sinelistem_tombs';
-    const DEFAULT_IDS = new Set(INITIAL_MOVIES.map(m => m.id));
+    let DEFAULT_IDS = new Set();
     // Senin eklediğin yapımlar 1.000.000'dan başlar; koda yeni film eklense de çakışmaz.
     const CUSTOM_ID_BASE = 1000000;
-    const PAST_IDS = new Set(PAST_MOVIES.map(p => p.id));
+    let PAST_IDS = new Set();
     function nextCustomId() {
       return movies.reduce((mx, x) => Math.max(mx, Number(x.id) || 0), CUSTOM_ID_BASE - 1) + 1;
     }
     // Eski düzende numara almış kendi yapımlarını güvenli aralığa taşır (433, 100088... gibi)
     function normalizeCustomIds() {
+      if (isV3()) return false;
       const toFix = movies
         .filter(m => !DEFAULT_IDS.has(m.id) && !PAST_IDS.has(m.id) && !(Number(m.id) >= CUSTOM_ID_BASE))
         .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
@@ -3621,10 +4011,18 @@
       if (cacheChanged) safeSetStorage(POSTER_CACHE_KEY, JSON.stringify(cache), false);
       return true;
     }
-    const DEFAULT_BY_ID = new Map(INITIAL_MOVIES.map(m => [m.id, m]));
+    let DEFAULT_BY_ID = new Map();
     const DEFAULT_META_FIELDS = ['title', 'type', 'year', 'duration', 'imdb', 'genre', 'tags', 'desc', 'poster', 'imdbId'];
     const normBaseTitle = s => String(s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
-    const INIT_TITLE_SET = new Set(INITIAL_MOVIES.map(m => normBaseTitle(m.title)));
+    let INIT_TITLE_SET = new Set();
+    // Eski düzende "başlangıç listesi" kayıtları ayrı tutulurdu; düzen 3'te hepsi tam kayıt, bu kümeler boştur
+    function rebuildLegacySets() {
+      const on = !isV3() && LEGACY.loaded;
+      DEFAULT_IDS = new Set(on ? LEGACY.initial.map(m => m.id) : []);
+      PAST_IDS = new Set(on ? LEGACY.past.map(p => p.id) : []);
+      DEFAULT_BY_ID = new Map(on ? LEGACY.initial.map(m => [m.id, m]) : []);
+      INIT_TITLE_SET = new Set(on ? LEGACY.initial.map(m => normBaseTitle(m.title)) : []);
+    }
     function isDuplicatePastOfInitial(m) {
       return !!(m && m.status === 'past' && !m.rating && !m.userNote && !m.favorite && INIT_TITLE_SET.has(normBaseTitle(m.title)));
     }
@@ -3645,8 +4043,9 @@
     let remoteNeedsCleanup = false;
 
     const movieSig = m => JSON.stringify([m.status, m.rating, m.userNote, m.droppedTime, m.favorite, !!m.pinned, m.watchedAt || 0,
-      m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags, m.poster || '', m.imdbId || '']);
-    const movieKey = m => String(m.type || '') + '|' + String(m.title || '').trim().toLowerCase();
+      m.title, m.type, m.year || 0, m.desc, m.genre, m.duration, m.imdb, m.tags, m.poster || '', m.imdbId || '', m.tmdbId || 0, m.tmdbType || '']);
+    // Eşleştirme anahtarı: düzen 3'te kalıcı kimlik (ad değişse de aynı kalır)
+    const movieKey = m => (m && m.uid) ? String(m.uid) : legacyMovieKey(m);
 
     function initSigs() { lastSig = new Map(movies.map(m => [m.id, movieSig(m)])); }
 
@@ -3786,8 +4185,9 @@
       try {
         const r = await syncRpc(cfg, 'sinelistem_history_get', { p_code: cfg.code, p_hid: hid });
         if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status);
-        const doc = await r.json();
+        let doc = await r.json();
         if (!doc || typeof doc !== 'object') throw new Error('Sürüm bulunamadı');
+        if (isV3() && doc.sinelistem !== 3) { await ensureLegacyData(); doc = legacyDocToV3(doc, 'existing'); }
         const n = (doc.items || []).filter(x => x.status === 'watched').length + (doc.custom || []).filter(x => x.status === 'watched').length;
         if (!confirm(whenText + ' tarihli sürüme dönülecek (o anda ' + n + ' yapım izlendi işaretliydi).\n\nŞu anki listen önce JSON dosyası olarak yedeklenecek. Geri yükleme bütün cihazlarına yayılır. Devam edilsin mi?')) return;
         try { exportData(); } catch (e) {}
@@ -3860,6 +4260,16 @@
           custom.push(m);
         }
       });
+      if (isV3()) {
+        // Eski sürümdeki cihazlar başlangıç yapımlarını "items" içinde numarayla eşleştirir; onları orada
+        // tam kayıt olarak gönder ki eski cihazda kopya oluşmasın. Yeni sürüm ikisini de aynı okur.
+        const v3items = [], v3custom = [];
+        custom.forEach(m => {
+          const mm = /^d(\d+)$/.exec(String(m.uid || ''));
+          if (mm && Number(mm[1]) < 100000 && Number(m.id) === Number(mm[1])) v3items.push(m); else v3custom.push(m);
+        });
+        return { sinelistem: 3, items: v3items, custom: v3custom, tombs: getTombs() };
+      }
       return { sinelistem: 2, items: items, custom: custom, tombs: getTombs() };
     }
 
@@ -3893,13 +4303,14 @@
 
     // Eski bir sürümü mevcut listenin üzerine birebir uygular (geri yükleme)
     function applySnapshot(doc) {
+      doc = v3DocAll(doc);
       const now = Date.now();
       const snapTombs = new Set((doc.tombs || []).map(t => t.k));
       const localTombs = new Set(getTombs().map(t => t.k));
       const items = new Map((doc.items || []).map(u => [u.id, u]));
       const newTombs = new Map((doc.tombs || []).map(t => [t.k, now]));
       const next = [];
-      INITIAL_MOVIES.forEach(def => {
+      (isV3() ? [] : LEGACY.initial).forEach(def => {
         let m = movies.find(x => x.id === def.id);
         const u = items.get(def.id);
         const k = m ? movieKey(m) : movieKey(u && u.title ? Object.assign({}, def, u) : def);
@@ -3917,10 +4328,13 @@
         if (isDuplicatePastOfInitial(u)) return;
         const k = movieKey(u);
         if (snapKeys.has(k)) return;
+        if (isV3() && snapTombs.has(k)) return;   // o sürümde silinmişti
         snapKeys.add(k);
         const local = movies.find(x => !DEFAULT_IDS.has(x.id) && movieKey(x) === k);
         const copy = JSON.parse(JSON.stringify(u));
-        copy.id = local ? local.id : null;
+        // Numara: yereldeki kaydınki; yoksa o sürümdeki numara (başkası kullanmıyorsa)
+        const idFree = id => Number.isFinite(Number(id)) && !next.some(x => x.id === Number(id)) && !movies.some(x => x.id === Number(id) && movieKey(x) !== k);
+        copy.id = local ? local.id : (idFree(u.id) ? Number(u.id) : null);
         copy.ts = now;
         next.push(copy);
       });
@@ -3935,8 +4349,14 @@
     }
 
     // Uzaktaki veriyi yerel veriyle birleştir; her kayıtta zaman damgası yeni olan kazanır
+    // Düzen 3 kaydında "items" da tam kayıttır: hepsini tek listede ele al
+    function v3DocAll(doc) {
+      if (!doc || doc.sinelistem !== 3) return doc;
+      return Object.assign({}, doc, { items: [], custom: (doc.custom || []).concat(doc.items || []) });
+    }
     function mergeRemote(doc) {
       if (!doc || typeof doc !== 'object') return false;
+      doc = v3DocAll(doc);
       let changed = false;
       remoteNeedsCleanup = false;
       const applyUser = applyUserRecord;
@@ -4011,7 +4431,7 @@
 
     async function syncNow(manual) {
       const cfg = getSyncCfg();
-      if (!cfg) return;
+      if (!cfg || !bootDone) return;
       if (syncing) { syncAgain = true; return; }
       syncing = true;
       const headers = { 'apikey': cfg.key };
@@ -4031,13 +4451,21 @@
         setSyncStatus('Eşitleniyor...');
         const r = await fetch(cfg.url + '/rest/v1/rpc/sinelistem_get', { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ p_code: cfg.code }) });
         if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 404 ? ' (supabase-kurulum.sql çalıştırılmamış olabilir)' : ''));
-        const remote = await r.json();
+        let remote = await r.json();
         const hasRemote = !!remote && typeof remote === 'object';
         let changed = false;
+        let remoteWasLegacy = false;
+        if (hasRemote && isV3() && remote.sinelistem !== 3) {
+          // Diğer cihaz / bulut henüz eski düzende: bir kez dönüştürüp birleştir, sonra yeni düzende yaz
+          await ensureLegacyData();
+          remote = legacyDocToV3(remote);
+          remoteWasLegacy = true;
+        }
         if (hasRemote) {
           suppressTs = true;
           try {
             changed = mergeRemote(remote);
+            if (remoteWasLegacy) remoteNeedsCleanup = true;
             if (changed) { saveDataLocalOnly(); }
           } finally { suppressTs = false; }
         }
@@ -4093,6 +4521,7 @@
     // saveData() zaten zaman damgalarını güncellediği için, uzaktan gelen değişiklikleri
     // damga değiştirmeden ve tekrar göndermeden kaydeder.
     function saveDataLocalOnly() {
+      if (!bootDone) return;
       trackChanges();
       safeSetStorage(STORAGE_KEY, JSON.stringify(movies), true);
       updateBadgeCounts();
@@ -4100,7 +4529,7 @@
 
     // --- CIHAZLAR ARASI AKTARIM (kopyala / yapıştır) ---
     function buildTransferCode() {
-      const defaultIds = new Set(INITIAL_MOVIES.map(m => m.id));
+      const defaultIds = new Set(DEFAULT_IDS);
       const items = [];
       const custom = [];
       movies.forEach(m => {
@@ -4120,12 +4549,32 @@
           items.push(rec);
         }
       });
-      return JSON.stringify({ sinelistem: 1, items: items, custom: custom });
+      return JSON.stringify({ sinelistem: isV3() ? 3 : 1, items: items, custom: custom });
+    }
+    // Eski düzendeki yedek / aktarım kodunu düzen 3 kayıtlarına çevirir
+    async function toV3Records(parsed) {
+      if (!isV3()) return parsed;
+      if (parsed && parsed.sinelistem === 3) return v3DocAll(parsed);
+      if (Array.isArray(parsed)) {
+        if (parsed.some(u => u && !u.uid)) await ensureLegacyData();
+        parsed.forEach(u => { if (u && !u.uid) u.uid = legacyUid(u); });
+        return parsed;
+      }
+      if (parsed && parsed.sinelistem && parsed.sinelistem !== 3) {
+        await ensureLegacyData();
+        return { sinelistem: 3, items: [], custom: legacyDocToV3(parsed, 'none').custom };
+      }
+      return parsed;
+    }
+    // Aynı numarayı taşıyan iki kayıt kalmasın (ekrandaki düğmeler numarayla çalışır)
+    function ensureUniqueIds() {
+      const seen = new Set();
+      movies.forEach(m => { let id = Number(m.id); if (!Number.isFinite(id) || seen.has(id)) { id = nextCustomId(); } m.id = id; seen.add(id); });
     }
 
     function mergeTransferData(parsed) {
       let updated = 0, added = 0;
-      const defaultIds = new Set(INITIAL_MOVIES.map(m => m.id));
+      const defaultIds = new Set(DEFAULT_IDS);
       const norm = t => String(t || '').trim().toLowerCase();
       const applyUser = (m, u) => {
         if (u.status) m.status = u.status;
@@ -4159,7 +4608,9 @@
       // Özel eklenen yapımlar: numaraya değil ad + türe göre eşleştir, numara çakışırsa yeni numara ver
       const mergeCustom = u => {
         if (isDuplicatePastOfInitial(u)) return;
-        const same = movies.find(x => !defaultIds.has(x.id) && norm(x.title) === norm(u.title) && x.type === u.type);
+        const same = isV3()
+          ? movies.find(x => movieKey(x) === movieKey(u))
+          : movies.find(x => !defaultIds.has(x.id) && norm(x.title) === norm(u.title) && x.type === u.type);
         if (same) { if (!isOlder(same, u)) { applyUser(same, u); removeTombstone(same); updated++; } return; }
         const copy = JSON.parse(JSON.stringify(u));
         if (movies.some(x => x.id === copy.id)) {
@@ -4186,6 +4637,7 @@
         throw new Error('Geçersiz aktarım kodu');
       }
       normalizeCustomIds();
+      ensureUniqueIds();
       return { updated, added };
     }
 
@@ -4208,12 +4660,12 @@
       } else { fallback(); }
     }
 
-    function importFromTransferBox() {
+    async function importFromTransferBox() {
       const box = document.getElementById('transfer-box');
       const text = (box.value || '').trim();
       if (!text) { alert('Önce kutuya aktarım kodunu yapıştır.'); return; }
       try {
-        const res = mergeTransferData(JSON.parse(text));
+        const res = mergeTransferData(await toV3Records(JSON.parse(text)));
         seedPastMovies();
         saveData();
         renderApp();
@@ -4238,13 +4690,13 @@
     }
 
     function resetToDefaultData() {
-      if (confirm(`Tüm değişiklikler sıfırlanıp ilk ${INITIAL_MOVIES.length} yapımlık listeye dönülecek. Emin misin?`)) {
-        replaceAllMovies(JSON.parse(JSON.stringify(INITIAL_MOVIES)));
-        seedPastMovies();
-        saveData();
-        renderApp();
-        closeStatsModalDirect();
-      }
+      if (!confirm('Listendeki ' + movies.length + ' yapımın HEPSİ silinecek ve liste boş kalacak. Silme eşitlemeyle diğer cihazlarına da yayılır.\n\nÖnce yedek dosyası indirilecek. Emin misin?')) return;
+      if (!confirm('Son kez soruyorum: bütün liste silinsin mi?')) return;
+      try { exportData(); } catch (e) {}
+      replaceAllMovies([]);
+      saveData();
+      renderApp();
+      closeStatsModalDirect();
     }
 
     // --- COUNTER BADGES ---
@@ -4331,15 +4783,16 @@
 
 // --- DAHA ÖNCE İZLEDİKLERİM SEED ---
     function seedPastMovies() {
+      if (isV3()) return;
       const beforeLen = movies.length;
       movies = movies.filter(m => !isDuplicatePastOfInitial(m));
       let added = movies.length !== beforeLen;
-      if (!PAST_MOVIES.length) {
+      if (!LEGACY.past.length) {
         if (added) saveDataLocalOnly();
         return;
       }
       const tombs = new Map(getTombs().map(t => [t.k, t.ts]));
-      PAST_MOVIES.forEach(p => {
+      LEGACY.past.forEach(p => {
         const have = movies.find(m => m.id === p.id);
         if (have) {
           if (have.status === 'past') {

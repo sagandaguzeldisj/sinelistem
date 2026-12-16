@@ -769,6 +769,10 @@
         <button id="meta-run-btn" type="button" onclick="runMetaRefresh()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30 transition">🔄 Bütün Yapımların Bilgilerini Güncelle</button>
         <p id="meta-status" class="text-[11px] text-slate-400 leading-snug"></p>
         <div id="meta-report" class="hidden max-h-72 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2.5 space-y-1 text-[11px]"></div>
+        <button id="tmdb-mig-btn" type="button" onclick="tmdbMigrationScan()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition">🎬 Konu, Afiş ve Oyuncuları TMDB'den Yenile</button>
+        <p id="tmdb-mig-status" class="text-[11px] text-slate-400 leading-snug"></p>
+        <div id="tmdb-mig-report" class="hidden max-h-72 overflow-y-auto rounded-xl bg-slate-950/80 border border-slate-800 p-2.5 space-y-1.5 text-[11px]"></div>
+        <button id="tmdb-mig-undo" type="button" onclick="tmdbMigrationUndo()" class="hidden w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold border border-slate-700 transition">↩️ TMDB yenilemesini geri al</button>
       </div>
 
       <!-- İzlenme tarihi eksik olanlar -->
@@ -836,7 +840,7 @@
         </div>
 
         <button onclick="resetToDefaultData()" class="w-full py-2 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center justify-center gap-1 border border-rose-500/30 transition">
-          <span>Başlangıç Listesine Sıfırla</span>
+          <span>Listeyi Tamamen Boşalt</span>
         </button>
       </div>
 
@@ -855,7 +859,6 @@
   </div>
 
   <!-- JAVASCRIPT APPLICATION CORE -->
-  <script src="data.js"></script>
   <script src="app.js"></script>
   <script src="fx.js"></script>
 </body>
