@@ -48,3 +48,4 @@ Bir cihazı başkasına verirsen önce Ayarlar > "Anahtarları Sil".
 - Oyuncu listesi bulunamayan küçük yapımlarda (TMDB/TVmaze/Wikidata'da yoksa) OMDb'deki başrol oyuncularının adları gösterilir (fotoğrafsız, baş harfli).
 - Daha önce "oyuncu yok" diye önbelleğe alınmış yapımlar bir kez daha denenir.
 - Oyuncu fotoğrafları: TMDB numarası kayıtlı olmayan yapımlar IMDb numarasıyla TMDB'de bulunur; fotoğrafı eksik oyuncular için TMDB'de aynı isimde tek bir oyuncu varsa onun fotoğrafı kullanılır. Eski (fotoğrafsız) önbellekler bir kez yenilenir.
+- Detay penceresindeki "IMDb özeti (İngilizce)" kutusu kaldırıldı.

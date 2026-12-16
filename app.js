@@ -1373,10 +1373,6 @@
       if (rerollBtn) rerollBtn.classList.toggle('hidden', !fromDice);
 
       document.getElementById('modal-id').textContent = item.id < CUSTOM_ID_BASE ? `#${item.id}` : '';
-      const plotWrap = document.getElementById('modal-plot-wrap');
-      document.getElementById('modal-plot-en').textContent = item.plotEn || '';
-      plotWrap.classList.toggle('hidden', !item.plotEn);
-      plotWrap.open = false;
       document.getElementById('modal-title').textContent = item.title;
       document.getElementById('modal-type-badge').textContent = item.year ? `${item.type} • ${item.year}` : item.type;
       document.getElementById('modal-duration').textContent = item.duration || 'Süre Belirsiz';
